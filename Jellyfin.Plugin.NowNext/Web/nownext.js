@@ -374,7 +374,7 @@
         '.nn-title{padding:.35em .55em;border-radius:4px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-cell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
         '.nn-bar{height:3px;background:rgba(255,255,255,.2);margin-top:.3em;border-radius:2px;overflow:hidden}' +
-        '.nn-bar>i{display:block;height:100%;background:#f5c518}' +
+        '.nn-nobar{visibility:hidden}.nn-bar>i{display:block;height:100%;background:#f5c518}' +
         '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
         '.nn-info b{display:block;font-size:1.05em;margin-bottom:.2em}' +
         '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
@@ -397,7 +397,7 @@
         '.nn-foot .nn-click{cursor:pointer}' +
         '.nn-cells{display:-webkit-flex;display:flex;-webkit-flex:1 1 0;flex:1 1 0;min-width:0}' +
         '.nn-tarrow{-webkit-align-self:flex-start;align-self:flex-start;margin:1.2em .15em 0;padding:0 .35em;line-height:2em;font-size:1em;opacity:.9}' +
-        '.nn-tarrow.nn-off{visibility:hidden}' +
+        '.nn-tarrow.nn-off{display:none}' +
         '.nn-k-red{background:#d32f2f}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
     var root, numberEl;
@@ -634,6 +634,9 @@
             fill.style.width = Math.min(100, (now - start) / (end - start) * 100) + '%';
             bar.appendChild(fill);
             c.appendChild(bar);
+        } else {
+            // Keep the space for the progress bar so the banner doesn't change height.
+            c.appendChild(el('div', 'nn-bar nn-nobar'));
         }
         c.title = p.Name;
         c.onclick = function () {

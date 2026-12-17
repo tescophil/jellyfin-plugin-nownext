@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.21.0.12",
+        "changelog": "The programme row uses the full width when a time arrow isn't shown, and the banner keeps the same height when the programme on now scrolls out of view.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.21.0.12.zip",
+        "checksum": "3dfeed79bac723060d476a56a852931d",
+        "timestamp": "2026-12-17T22:40:00Z"
+      },
+      {
+        "version": "1.21.0.11",
+        "changelog": "The programme row uses the full width when a time arrow isn't shown, and the banner keeps the same height when the programme on now scrolls out of view.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.21.0.11.zip",
+        "checksum": "0a938b3e79b0296ce3e206bc48b50674",
+        "timestamp": "2026-12-17T22:40:00Z"
+      },
+      {
         "version": "1.20.0.12",
         "changelog": "Programme name shortening handles more punctuation, such as \"I Survived...: ...\" and unusual dash characters.",
         "targetAbi": "12.0.0.0",
