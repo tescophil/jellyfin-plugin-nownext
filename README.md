@@ -2,25 +2,36 @@
 
 ![Now and Next](images/thumb.png)
 
-A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner shows the channel, what's on now (with how long ago it started and a progress bar) and the next programmes. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
+A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner shows what's on now and next. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
+
+## What it does
+
+- **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the programmes coming up, all in one row.
+- **Compact header** with side-by-side arrows, so the banner covers as little of the picture as possible.
+- **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing.
+- **Channel Up / Down** (Page Up / Down on a keyboard) change channel straight away, whether the banner is open or closed.
+- **Number keys** tune straight to a channel number.
+- **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
+- **Record from the banner:** record a single programme or the whole series, and cancel either. Red dots show what's scheduled. A series recording skips any episode that's already on air.
+- **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
+- **Guide button** (TV icon) in the player controls for mouse, touch and phones.
+- **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
+- **Settings page** in the dashboard: auto-hide time, show on channel change, open with the arrow keys, and the guide button.
+- **Easy install and updates** through Jellyfin's plugin repository, for Jellyfin 12 and 10.11.
 
 ## Screenshots
 
-**What's on now and next.** Press Up or Down while watching Live TV.
+**What's on now and next.** Press Up or Down while watching Live TV. The bottom row shows what OK will do.
 
 ![Now and next banner](images/tv-now-next.jpg)
 
-**Browse other channels and look ahead** without leaving what you're watching. Press OK to switch.
-
-![Browsing another channel](images/tv-browse.jpg)
-
-**Record from the banner.** On a future programme, OK shows the details, then records it (red dot), then the series.
-
-![Recording scheduled](images/tv-record.jpg)
-
-**Programme details.** Press i or Info.
+**Programme details.** Press OK on the programme you're watching to show its details, and OK again to hide them.
 
 ![Programme details](images/tv-info.jpg)
+
+**Record from the banner.** On a programme that hasn't started, each OK steps through details, record (red dot), record series, cancel series and cancel.
+
+![Recording scheduled](images/tv-record.jpg)
 
 **With a mouse or on a phone,** show the player controls and press the TV icon next to Settings.
 
@@ -68,7 +79,7 @@ Programmes that aren't part of a series skip steps 3 and 4. A series recording o
 2. Open **Catalog**, find **Now and Next** under Live TV and install it.
 3. Restart Jellyfin, then reload the web page (Ctrl+F5, or clear the cache in TV apps).
 
-Jellyfin picks the right build for your server: `1.0.0.12` for Jellyfin 12.x, `1.0.0.11` for 10.11.x.
+Jellyfin picks the right build for your server: versions ending `.12` are for Jellyfin 12.x, and versions ending `.11` are for 10.11.x.
 
 Settings are under Dashboard > Plugins > Now and Next.
 
