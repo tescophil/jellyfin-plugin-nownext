@@ -16,7 +16,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 **Record from the banner.** Press OK on a future programme to record it (red dot), again to record the series.
 
-![Series recording scheduled](images/tv-record.jpg)
+![Recording scheduled](images/tv-record.jpg)
 
 **Programme details.** Press i or Info.
 
