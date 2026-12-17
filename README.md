@@ -12,6 +12,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Channel Up / Down** (Page Up / Down on a keyboard) change channel straight away, whether the banner is open or closed.
 - **Number keys** tune straight to a channel number.
 - **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
+- **Favourite channels:** a heart next to the clock shows whether a channel is a favourite (red) or not (outline). The red button marks or unmarks a favourite, and the yellow and blue buttons jump the guide to the next or previous favourite. Favourites are Jellyfin's own, so they also show in Jellyfin's TV guide.
 - **Record from the banner:** record a single programme or the whole series, and cancel either. Red dots show what's scheduled. A series recording skips any episode that's already on air.
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
@@ -47,11 +48,16 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | OK / Enter | (normal player behaviour) | Watch, show details, or record, depending on the programme (see below) |
 | i / Info | Open with programme details | Show / hide programme details |
 | Number keys | Tune to that channel number | Tune to that channel number |
+| Red / F | Open the banner and mark or unmark the current channel as a favourite | Mark or unmark the channel shown as a favourite |
+| Yellow / N | Open the banner at the next favourite channel | Jump to the next favourite channel |
+| Blue / P | Open the banner at the previous favourite channel | Jump to the previous favourite channel |
 | Back / Escape | (normal player behaviour) | Close the banner |
 
 LG Magic Remote: if the pointer is showing, OK arrives as a click. While the banner is open, clicking anywhere outside it watches the channel you're browsing.
 
 Phones, tablets and mouse: tap the screen (or move the mouse) to show the player controls, then press the **TV icon** next to Settings to open the guide. In the banner, tap a programme to select it, tap it again to watch, and use the arrows to change channel. Tap outside the banner to close it.
+
+The F, N and P keyboard shortcuts only work while the banner is open, so F still switches the player to full screen. The coloured remote buttons work either way. With a mouse or touch, click the heart to mark or unmark a favourite.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
 

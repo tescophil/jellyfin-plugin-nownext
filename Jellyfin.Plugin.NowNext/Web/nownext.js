@@ -30,14 +30,19 @@
         chUp: [33, 427], chDown: [34, 428],
         ok: [13],
         info: [73, 457],
-        back: [27, 8, 461, 10009]
+        back: [27, 8, 461, 10009],
+        fav: [403], nextFav: [405], prevFav: [406]
     };
     var KEY_NAMES = {
         ChannelUp: 'chUp', ChannelDown: 'chDown', PageUp: 'chUp', PageDown: 'chDown',
         ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
         Enter: 'ok', Info: 'info', i: 'info', I: 'info',
-        Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back'
+        Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back',
+        ColorF0Red: 'fav', ColorF2Yellow: 'nextFav', ColorF3Blue: 'prevFav',
+        f: 'fav', F: 'fav', n: 'nextFav', N: 'nextFav', p: 'prevFav', P: 'prevFav'
     };
+    // Letter shortcuts only work while the banner is open, so F still means fullscreen in the player.
+    var LETTER_KEYS = { f: 1, F: 1, n: 1, N: 1, p: 1, P: 1 };
 
     function keyAction(e) {
         if (e.key && KEY_NAMES[e.key]) { return KEY_NAMES[e.key]; }
@@ -111,7 +116,7 @@
             return Promise.resolve(state.channels);
         }
         return request('GET', '/LiveTv/Channels', {
-            userId: creds().userId, enableImages: true, imageTypeLimit: 1, enableUserData: false, enableTotalRecordCount: false
+            userId: creds().userId, enableImages: true, imageTypeLimit: 1, enableUserData: true, enableTotalRecordCount: false
         }).then(function (res) {
             state.channels = (res.Items || []).slice().sort(channelSort);
             state.channelsLoadedAt = Date.now();
@@ -383,7 +388,12 @@
         '#nn-toast{position:fixed;left:30vw;right:30vw;text-align:center;top:5vh;font-size:20px;font-size:1.5vw;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}' +
         '#nn-toast.nn-ok{background:#1f3b73}' +
         '.nn-rec{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:#e53935;margin-right:.4em;vertical-align:.06em;box-shadow:0 0 0 .1em rgba(255,255,255,.85)}' +
-        '.nn-rec2{margin-left:-.25em}';
+        '.nn-rec2{margin-left:-.25em}' +
+        '.nn-heart{opacity:1;padding:0 .1em;line-height:0}.nn-heart svg{width:1.25em;height:1.25em;display:block}' +
+        '.nn-h-red{fill:#e53935;stroke:#ff8a80;stroke-width:.6}' +
+        '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
+        '.nn-foot span b.nn-key{display:inline-block;min-width:1.3em;text-align:center;border-radius:3px;color:#fff;padding:0 .25em;margin-right:.35em}' +
+        '.nn-k-red{background:#d32f2f}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
     var root, numberEl;
 
@@ -463,6 +473,7 @@
         }
         if (ch.ChannelNumber) { head.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
         head.appendChild(el('span', 'nn-name', ch.Name));
+        head.appendChild(heart(isFavourite(ch)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
         close.title = 'Close';
@@ -497,14 +508,38 @@
 
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
+            ['F', isFavourite(ch) ? 'Unfavourite' : 'Favourite', 'nn-k-red'], ['N', 'Next fav', 'nn-k-yellow'], ['P', 'Prev fav', 'nn-k-blue'],
+            ['Back', 'Close']]
             .forEach(function (h) {
                 var s = el('span');
-                s.appendChild(el('b', null, h[0]));
+                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
                 s.appendChild(document.createTextNode(h[1]));
                 foot.appendChild(s);
             });
         root.appendChild(foot);
+    }
+
+    var HEART = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
+
+    function heart(on) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var b = el('button', 'nn-btn nn-heart' + (on ? ' nn-fav' : ''));
+        b.title = on ? 'Remove from favourites' : 'Add to favourites';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        // Outline: a light copy just below a dark heart makes it look pressed into the bar.
+        var layers = on ? [['', 'nn-h-red']] : [['translate(0 1)', 'nn-h-lip'], ['', 'nn-h-hole']];
+        layers.forEach(function (l) {
+            var path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', HEART);
+            path.setAttribute('class', l[1]);
+            if (l[0]) { path.setAttribute('transform', l[0]); }
+            svg.appendChild(path);
+        });
+        b.appendChild(svg);
+        b.onclick = function () { toggleFavourite(); };
+        return b;
     }
 
     function cell(p, index, ch) {
@@ -571,7 +606,7 @@
     }
 
     function open(channelId, withInfo) {
-        loadChannels().then(function () {
+        return loadChannels().then(function () {
             if (!state.channels.length) { return; }
             state.visible = true;
             state.info = !!withInfo;
@@ -597,6 +632,57 @@
         if (secs > 0) {
             state.hideTimer = setTimeout(hide, (state.info ? secs * 2 : secs) * 1000);
         }
+    }
+
+    /* ---------- Favourites ---------- */
+
+    function isFavourite(ch) { return !!(ch && ch.UserData && ch.UserData.IsFavorite); }
+
+    function setFavourite(ch, on) {
+        var userId = creds().userId;
+        var path = '/UserFavoriteItems/' + ch.Id;
+        var legacy = '/Users/' + userId + '/FavoriteItems/' + ch.Id;
+        var method = on ? 'POST' : 'DELETE';
+        return request(method, path, { userId: userId }).catch(function () {
+            return request(method, legacy);
+        });
+    }
+
+    function toggleFavourite() {
+        var ch = browsedChannel();
+        if (!ch) { return; }
+        var on = !isFavourite(ch);
+        ch.UserData = ch.UserData || {};
+        ch.UserData.IsFavorite = on;
+        bumpHide();
+        render();
+        setFavourite(ch, on).then(function () {
+            toast(on ? 'Added to favourites' : 'Removed from favourites', true);
+        }).catch(function () {
+            ch.UserData.IsFavorite = !on;
+            render();
+            toast('Could not change favourite');
+        });
+    }
+
+    function jumpFavourite(delta) {
+        var n = state.channels.length;
+        bumpHide();
+        for (var step = 1; step <= n; step++) {
+            var i = (((state.browseIndex + delta * step) % n) + n) % n;
+            if (isFavourite(state.channels[i])) {
+                if (i !== state.browseIndex) { showChannelAt(i); }
+                return;
+            }
+        }
+        toast(isFavourite(browsedChannel()) ? 'No other favourite channels' : 'No favourite channels yet. Press red (F) to add one');
+    }
+
+    function openFavourites(action) {
+        open(state.currentChannelId).then(function () {
+            if (!state.visible) { return; }
+            if (action === 'fav') { toggleFavourite(); } else { jumpFavourite(action === 'nextFav' ? 1 : -1); }
+        });
     }
 
     function moveChannel(delta) {
@@ -819,6 +905,9 @@
                 case 'info': state.info = !state.info; bumpHide(); render(); break;
                 case 'back': hide(); break;
                 case 'digit': numberKey(e); break;
+                case 'fav': toggleFavourite(); break;
+                case 'nextFav': jumpFavourite(1); break;
+                case 'prevFav': jumpFavourite(-1); break;
                 default: return;
             }
             e.preventDefault();
@@ -827,7 +916,13 @@
         }
 
         if (!liveTvPlaying()) { return; }
+        if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
         switch (action) {
+            case 'fav':
+            case 'nextFav':
+            case 'prevFav':
+                openFavourites(action);
+                break;
             case 'chUp':
             case 'chDown':
                 channelStep(action === 'chUp' ? 1 : -1);
