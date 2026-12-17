@@ -16,7 +16,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 LG Magic Remote: if the pointer is showing, OK arrives as a click. While the banner is open, clicking anywhere outside it watches the channel you're browsing.
 
-Mouse and touch: move the mouse or tap the screen to show a "Now and Next" button. In the banner, click a programme to select it, click it again to watch, and use the arrows to change channel.
+Phones, tablets and mouse: tap the screen (or move the mouse) to show the player controls, then press the **TV icon** next to Settings to open the guide. In the banner, tap a programme to select it, tap it again to watch, and use the arrows to change channel. Tap outside the banner to close it.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
 

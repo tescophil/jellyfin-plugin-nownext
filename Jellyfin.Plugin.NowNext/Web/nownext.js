@@ -248,6 +248,7 @@
         'font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(18,32,64,.94),rgba(8,16,36,.96));border-radius:10px;' +
         'box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-size:1.6vw;-webkit-user-select:none;user-select:none;}' +
         '#nn-banner *{box-sizing:border-box}' +
+        '@media (max-width:900px){#nn-banner{font-size:3.3vw;bottom:18vh}}' +
         '#nn-banner.nn-hidden{display:none}' +
         '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
@@ -276,12 +277,9 @@
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
         '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:4vw;font-weight:700;color:#fff;' +
         'background:rgba(8,16,36,.85);padding:.15em .5em;border-radius:8px;letter-spacing:.1em}' +
-        '#nn-open{position:fixed;left:2vw;top:2vh;z-index:2147482999;border:0;border-radius:20px;padding:.5em 1em;cursor:pointer;' +
-        'background:rgba(8,16,36,.8);color:#fff;font-size:14px;transition:opacity .3s}' +
-        '#nn-open.nn-faded{opacity:0;pointer-events:none}' +
         '#nn-toast{position:fixed;left:5vw;right:5vw;text-align:center;bottom:3vh;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}';
 
-    var root, numberEl, openBtn, openBtnTimer;
+    var root, numberEl;
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -585,29 +583,45 @@
         e.stopImmediatePropagation();
     }
 
-    function onMouseMove() {
-        if (!cfg.ShowGuideButton || state.visible || !liveTvPlaying()) { return; }
-        if (!openBtn) {
-            openBtn = el('button', 'nn-faded', '\u2630  Now and Next');
-            openBtn.id = 'nn-open';
-            openBtn.onclick = function () { openBtn.classList.add('nn-faded'); open(state.currentChannelId); };
-            document.body.appendChild(openBtn);
+    // Add a guide button to the player's own control bar, next to Settings, so it shows
+    // whenever the player controls do (tap on phones, mouse move on desktop).
+    function ensureOsdButton() {
+        var existing = document.querySelector('.btnNowNext');
+        var wanted = cfg.ShowGuideButton && liveTvPlaying();
+        if (existing) {
+            existing.classList.toggle('hide', !wanted);
+            return;
         }
-        openBtn.classList.remove('nn-faded');
-        clearTimeout(openBtnTimer);
-        openBtnTimer = setTimeout(function () { openBtn.classList.add('nn-faded'); }, 3000);
+        if (!wanted) { return; }
+        var settings = document.querySelector('.videoOsdBottom .btnVideoOsdSettings');
+        if (!settings || !settings.parentNode) { return; }
+        var btn = settings.cloneNode(true);
+        btn.classList.remove('btnVideoOsdSettings', 'hide');
+        btn.classList.add('btnNowNext');
+        btn.title = 'Now and Next';
+        btn.setAttribute('aria-label', 'Now and Next');
+        var icon = btn.querySelector('.material-icons');
+        if (icon) {
+            icon.classList.remove('settings');
+            icon.classList.add('live_tv');
+        }
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            open(state.currentChannelId);
+        });
+        settings.parentNode.insertBefore(btn, settings);
     }
 
     /* ---------- lifecycle ---------- */
 
     function tick() {
         if (videoPlaying()) {
-            refreshSession();
+            refreshSession().then(ensureOsdButton);
             if (state.visible) { render(); }
         } else {
             if (state.visible) { hide(); }
             state.currentChannelId = null;
-            if (openBtn) { openBtn.classList.add('nn-faded'); }
         }
     }
 
@@ -634,7 +648,7 @@
     var isWebOs = /web0s|webos/i.test(navigator.userAgent);
     function onOutsideClick(e) {
         if (!state.visible || !root || root.contains(e.target)) { return; }
-        if (openBtn && openBtn.contains(e.target)) { return; }
+        if (e.target && e.target.closest && e.target.closest('.btnNowNext')) { return; }
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.type !== 'click' && e.type !== 'touchend') { return; }
@@ -647,8 +661,8 @@
     ['mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
         window.addEventListener(t, onOutsideClick, true);
     });
-    document.addEventListener('mousemove', onMouseMove, { passive: true });
-    document.addEventListener('touchstart', onMouseMove, { passive: true });
+    document.addEventListener('mousemove', ensureOsdButton, { passive: true });
+    document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
     setInterval(tick, 4000);
 })();

@@ -13,6 +13,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Let the Up and Down arrow keys open the banner while Live TV is playing.</summary>
     public bool ArrowKeysOpenBanner { get; set; } = true;
 
-    /// <summary>Show the small on-screen "Now and Next" button for mouse and touch users.</summary>
+    /// <summary>Add a "Now and Next" button to the player controls.</summary>
     public bool ShowGuideButton { get; set; } = true;
 }
