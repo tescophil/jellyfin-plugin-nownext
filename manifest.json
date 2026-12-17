@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.20.0.12",
+        "changelog": "Programme name shortening handles more punctuation, such as \"I Survived...: ...\" and unusual dash characters.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.20.0.12.zip",
+        "checksum": "87b790603ad392fb66d837bd7fe4cb10",
+        "timestamp": "2026-12-17T22:35:00Z"
+      },
+      {
+        "version": "1.20.0.11",
+        "changelog": "Programme name shortening handles more punctuation, such as \"I Survived...: ...\" and unusual dash characters.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.20.0.11.zip",
+        "checksum": "25bec2c69251bf2bb27e7e5bfb36a62c",
+        "timestamp": "2026-12-17T22:35:00Z"
+      },
+      {
         "version": "1.19.0.12",
         "changelog": "The red key label always reads Favourite.",
         "targetAbi": "12.0.0.0",

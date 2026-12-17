@@ -594,12 +594,14 @@
             if (n < want.length) { continue; }
             var rest = name.slice(i);
             // Only strip when the channel name is followed by a separator, not mid-word ("Monkeys").
-            var m = rest.match(/^\s*[:\-\u2013\u2014|\/]+\s*(\S.*)$/);
-            if (m) { return m[1]; }
+            // Any punctuation counts (":", " - ", "...:", odd dash characters), as long as it is a
+            // colon or is followed by a space, so "Monkey's Island" is left alone.
+            var m = rest.match(/^\s*([^A-Za-z0-9\s]+)(\s*)(\S.*)$/);
+            if (m && (m[2] || m[1].indexOf(':') !== -1)) { return m[3]; }
+            if (/^[^A-Za-z0-9]*$/.test(rest)) { return ''; }
             // A season / episode tag straight after the name: "Most Haunted S16-23: ..." -> "S16-23: ...".
             var se = rest.match(/^\s+((?:S\d+\s*(?:[-xE.]\s*\d+)?|Series\s+\d+|Season\s+\d+|Ep(?:isode)?\.?\s*\d+)\b.*)$/i);
             if (se) { return se[1]; }
-            if (!/\S/.test(rest)) { return ''; }
         }
         return name;
     }
