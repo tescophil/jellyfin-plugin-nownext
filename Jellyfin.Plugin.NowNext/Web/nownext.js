@@ -562,15 +562,18 @@
 
     function squash(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-    // Channel names to look for at the start of a programme name: the full name, then the
-    // name without its leading words ("Pluto TV Space" -> "TV Space" -> "Space").
+    // Channel names to look for at the start of a programme name: the full name, then runs of
+    // its words with extra words dropped from either end, longest first
+    // ("Pluto TV Space" -> "TV Space" -> "Space", "Melrose Place VIDDA" -> "Melrose Place").
     function channelNameForms(ch) {
         var words = (ch.Name || '').split(/\s+/).filter(Boolean), forms = [];
         for (var i = 0; i < words.length; i++) {
-            var f = squash(words.slice(i).join(''));
-            if (f.length >= 4) { forms.push(f); }
+            for (var j = words.length; j > i; j--) {
+                var f = squash(words.slice(i, j).join(''));
+                if (f.length >= 4 && forms.indexOf(f) === -1) { forms.push(f); }
+            }
         }
-        return forms;
+        return forms.sort(function (x, y) { return y.length - x.length; });
     }
 
     // "Monkey: The Journey" on the Monkey channel -> "The Journey". Punctuation and spaces are
