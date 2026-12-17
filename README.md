@@ -31,7 +31,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | Key | Banner closed | Banner open |
 |---|---|---|
 | Up / Down | Open the banner | Browse channels up / down |
-| Channel Up / Down, Page Up / Down | Change channel straight away | Browse channels |
+| Channel Up / Down, Page Up / Down | Change channel straight away | Change channel straight away |
 | Left / Right | (normal player behaviour) | Look back / ahead in time |
 | OK / Enter | (normal player behaviour) | Watch, show details, or record, depending on the programme (see below) |
 | i / Info | Open with programme details | Show / hide programme details |

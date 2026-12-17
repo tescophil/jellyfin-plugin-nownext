@@ -720,6 +720,17 @@
 
     /* ---------- input ---------- */
 
+    // Channel Up / Down (Page Up / Down on a keyboard) change channel straight away,
+    // whether or not the banner is open. The arrow keys only browse.
+    function channelStep(delta) {
+        loadChannels().then(function () {
+            var n = state.channels.length;
+            if (!n) { return; }
+            var i = indexOfChannel(state.currentChannelId) + delta;
+            tune(state.channels[((i % n) + n) % n]);
+        });
+    }
+
     function onKey(e) {
         if (typingInField() || e.ctrlKey || e.altKey || e.metaKey) { return; }
         var action = keyAction(e);
@@ -728,8 +739,10 @@
         if (state.visible) {
             if (!videoPlaying()) { hide(); return; }
             switch (action) {
-                case 'up': case 'chUp': moveChannel(1); break;
-                case 'down': case 'chDown': moveChannel(-1); break;
+                case 'up': moveChannel(1); break;
+                case 'down': moveChannel(-1); break;
+                case 'chUp': channelStep(1); break;
+                case 'chDown': channelStep(-1); break;
                 case 'left': moveTime(-1); break;
                 case 'right': moveTime(1); break;
                 case 'ok': activate(); break;
@@ -747,11 +760,7 @@
         switch (action) {
             case 'chUp':
             case 'chDown':
-                loadChannels().then(function () {
-                    var i = indexOfChannel(state.currentChannelId) + (action === 'chUp' ? 1 : -1);
-                    var n = state.channels.length;
-                    tune(state.channels[((i % n) + n) % n]);
-                });
+                channelStep(action === 'chUp' ? 1 : -1);
                 break;
             case 'up':
             case 'down':
