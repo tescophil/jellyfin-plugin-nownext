@@ -185,21 +185,25 @@
     /* ---------- UI ---------- */
 
     var css = '' +
-        '#nn-banner{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);width:min(1100px,92vw);z-index:2147483000;' +
+        '#nn-banner{position:fixed;left:5vw;right:5vw;bottom:6vh;width:90vw;box-sizing:border-box;z-index:2147483000;' +
         'font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(18,32,64,.94),rgba(8,16,36,.96));border-radius:10px;' +
-        'box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-size:clamp(13px,1.35vw,20px);user-select:none;}' +
+        'box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-size:1.6vw;-webkit-user-select:none;user-select:none;}' +
+        '#nn-banner *{box-sizing:border-box}' +
         '#nn-banner.nn-hidden{display:none}' +
-        '.nn-head{display:flex;align-items:center;gap:.8em;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
+        '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
+        '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
         '.nn-logo{height:2em;max-width:5em;object-fit:contain}' +
         '.nn-num{font-weight:700;opacity:.9}' +
-        '.nn-name{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-tag{font-size:.75em;padding:.15em .5em;border-radius:4px;background:#e0a800;color:#000;font-weight:700}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
-        '.nn-arrows{display:flex;flex-direction:column;line-height:1}' +
+        '.nn-arrows{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;line-height:1}' +
         '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:0 .3em;opacity:.8}' +
         '.nn-btn:hover{opacity:1}' +
-        '.nn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em;padding:.5em .9em}' +
-        '.nn-cell{cursor:pointer;min-width:0}' +
+        '.nn-grid{display:-webkit-flex;display:flex;padding:.5em .9em;min-height:4.2em}' +
+        '.nn-cell{cursor:pointer;min-width:0;-webkit-flex:0 0 33.333%;flex:0 0 33.333%;padding-right:.35em}' +
+        '.nn-cell:last-child{padding-right:0}' +
+        '.nn-msg{-webkit-flex:1 1 auto;flex:1 1 auto;opacity:.8;padding-top:1.2em}' +
         '.nn-when{font-size:.8em;opacity:.8;margin-bottom:.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-title{padding:.35em .55em;border-radius:4px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-cell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
@@ -208,14 +212,15 @@
         '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
         '.nn-info b{display:block;font-size:1.05em;margin-bottom:.2em}' +
         '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
-        '.nn-foot{display:flex;gap:1.6em;flex-wrap:wrap;padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25)}' +
+        '.nn-foot{padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}' +
+        '.nn-foot span{margin-right:1.6em}' +
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
-        '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:clamp(28px,4vw,56px);font-weight:700;color:#fff;' +
+        '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:4vw;font-weight:700;color:#fff;' +
         'background:rgba(8,16,36,.85);padding:.15em .5em;border-radius:8px;letter-spacing:.1em}' +
         '#nn-open{position:fixed;left:2vw;top:2vh;z-index:2147482999;border:0;border-radius:20px;padding:.5em 1em;cursor:pointer;' +
         'background:rgba(8,16,36,.8);color:#fff;font-size:14px;transition:opacity .3s}' +
         '#nn-open.nn-faded{opacity:0;pointer-events:none}' +
-        '#nn-toast{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}';
+        '#nn-toast{position:fixed;left:5vw;right:5vw;text-align:center;bottom:3vh;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}';
 
     var root, numberEl, openBtn, openBtnTimer;
 
@@ -305,9 +310,9 @@
 
         var grid = el('div', 'nn-grid');
         if (!list) {
-            grid.appendChild(el('div', 'nn-when', 'Loading guide\u2026'));
+            grid.appendChild(el('div', 'nn-msg', 'Loading guide\u2026'));
         } else if (!list.length) {
-            grid.appendChild(el('div', 'nn-when', 'No guide information'));
+            grid.appendChild(el('div', 'nn-msg', 'No guide information'));
         } else {
             state.col = Math.min(state.col, list.length - 1);
             var first = Math.max(0, Math.min(state.col - 1, list.length - 3));
@@ -547,7 +552,42 @@
         }
     }
 
-    window.addEventListener('keydown', onKey, true);
+    var okDownSeen = false;
+
+    function onKeyDownWrapper(e) {
+        if (keyAction(e) === 'ok') { okDownSeen = true; }
+        onKey(e);
+    }
+
+    // Some TV remotes only deliver OK as keyup (or keypress); act on it if no keydown arrived.
+    function onKeyUpOrPress(e) {
+        if (keyAction(e) !== 'ok') { return; }
+        var downSeen = okDownSeen;
+        if (e.type === 'keyup') { okDownSeen = false; }
+        if (!state.visible) { return; }
+        if (e.type === 'keyup' && !downSeen) { watch(); }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+
+    // LG Magic Remote: when the pointer is showing, OK arrives as a click, not a key.
+    // While the banner is open, a click outside it watches the channel being browsed.
+    var isWebOs = /web0s|webos/i.test(navigator.userAgent);
+    function onOutsideClick(e) {
+        if (!state.visible || !root || root.contains(e.target)) { return; }
+        if (openBtn && openBtn.contains(e.target)) { return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.type !== 'click' && e.type !== 'touchend') { return; }
+        if (isWebOs) { watch(); } else { hide(); }
+    }
+
+    window.addEventListener('keydown', onKeyDownWrapper, true);
+    window.addEventListener('keyup', onKeyUpOrPress, true);
+    window.addEventListener('keypress', onKeyUpOrPress, true);
+    ['mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
+        window.addEventListener(t, onOutsideClick, true);
+    });
     document.addEventListener('mousemove', onMouseMove, { passive: true });
     document.addEventListener('touchstart', onMouseMove, { passive: true });
     loadConfig();

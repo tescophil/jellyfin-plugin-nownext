@@ -14,6 +14,8 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | Number keys | Tune to that channel number | Tune to that channel number |
 | Back / Escape | (normal player behaviour) | Close the banner |
 
+LG Magic Remote: if the pointer is showing, OK arrives as a click. While the banner is open, clicking anywhere outside it watches the channel you're browsing.
+
 Mouse and touch: move the mouse or tap the screen to show a "Now and Next" button. In the banner, click a programme to select it, click it again to watch, and use the arrows to change channel.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.

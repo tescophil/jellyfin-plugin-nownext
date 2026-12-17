@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.1.0.12",
+        "changelog": "Banner is now a fixed 90% of the screen width. OK now works with the LG Magic Remote pointer and with remotes that only send key-up.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.1.0.12.zip",
+        "checksum": "45b78c3d1708fa0c11c75d72f086f734",
+        "timestamp": "2026-12-17T05:40:00Z"
+      },
+      {
+        "version": "1.1.0.11",
+        "changelog": "Banner is now a fixed 90% of the screen width. OK now works with the LG Magic Remote pointer and with remotes that only send key-up.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.1.0.11.zip",
+        "checksum": "907b9e9adc9c09a1369ea21c0f22c7ac",
+        "timestamp": "2026-12-17T05:40:00Z"
+      },
+      {
         "version": "1.0.0.12",
         "changelog": "First release.",
         "targetAbi": "12.0.0.0",
