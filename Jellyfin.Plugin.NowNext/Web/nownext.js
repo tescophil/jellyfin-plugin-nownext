@@ -136,6 +136,11 @@
             state.session = s;
             var item = s && s.NowPlayingItem;
             var id = item && item.Type === 'TvChannel' ? item.Id : null;
+            var pending = state.pendingTune;
+            if (pending && Date.now() < pending.until && id !== pending.id) {
+                return s; // the new channel is still starting; don't snap back to the old one
+            }
+            state.pendingTune = null;
             var changed = id && id !== state.currentChannelId;
             state.currentChannelId = id;
             if (changed && cfg.ShowOnChannelChange) {
@@ -145,8 +150,62 @@
         }).catch(function () { return null; });
     }
 
+    var playbackManager = null;
+
+    // Find jellyfin-web's own playback manager inside its webpack bundle, so we can start
+    // the channel directly in this player instead of asking the server to tell us to.
+    function findPlaybackManager() {
+        if (playbackManager) { return playbackManager; }
+        try {
+            var chunks = window.webpackChunk;
+            if (!chunks || typeof chunks.push !== 'function') { return null; }
+            var req = null;
+            chunks.push([['nownext-' + Date.now()], {}, function (r) { req = r; }]);
+            if (!req || !req.m) { return null; }
+            for (var id in req.m) {
+                if (!Object.prototype.hasOwnProperty.call(req.m, id)) { continue; }
+                var src = Function.prototype.toString.call(req.m[id]);
+                if (src.indexOf('channelUp') === -1 || src.indexOf('queueNext') === -1) { continue; }
+                var exp = req(id);
+                for (var name in exp) {
+                    var v = exp[name];
+                    if (v && typeof v.play === 'function' && typeof v.channelUp === 'function' && typeof v.isPlaying === 'function') {
+                        playbackManager = v;
+                        return v;
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn('NowNext: playback manager lookup failed', err);
+        }
+        return null;
+    }
+
+    function serverId() {
+        var api = window.ApiClient;
+        if (!api) { return null; }
+        if (typeof api.serverId === 'function') { return api.serverId(); }
+        return api.serverInfo && api.serverInfo() ? api.serverInfo().Id : null;
+    }
+
     function tune(channel) {
         if (!channel) { return; }
+        state.pendingTune = { id: channel.Id, until: Date.now() + 15000 };
+        state.currentChannelId = channel.Id;
+        var pm = findPlaybackManager();
+        if (pm && serverId()) {
+            try {
+                pm.play({ ids: [channel.Id], serverId: serverId() });
+                open(channel.Id);
+                return;
+            } catch (err) {
+                console.warn('NowNext: direct play failed, asking the server instead', err);
+            }
+        }
+        remoteTune(channel);
+    }
+
+    function remoteTune(channel) {
         var go = state.session ? Promise.resolve(state.session) : refreshSession();
         go.then(function (s) {
             if (!s) { throw new Error('no session'); }

@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.2.0.12",
+        "changelog": "OK now starts the new channel directly in the player, fixing channel changes on LG webOS.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.2.0.12.zip",
+        "checksum": "524106576dd13e7acced19d5f1c02f5a",
+        "timestamp": "2026-12-17T05:55:00Z"
+      },
+      {
+        "version": "1.2.0.11",
+        "changelog": "OK now starts the new channel directly in the player, fixing channel changes on LG webOS.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.2.0.11.zip",
+        "checksum": "48b30252634e39dbc1a8c5aed9f68c92",
+        "timestamp": "2026-12-17T05:55:00Z"
+      },
+      {
         "version": "1.1.0.12",
         "changelog": "Banner is now a fixed 90% of the screen width. OK now works with the LG Magic Remote pointer and with remotes that only send key-up.",
         "targetAbi": "12.0.0.0",
