@@ -208,6 +208,7 @@
         state.pendingTune = { id: channel.Id, until: Date.now() + 15000 };
         state.currentChannelId = channel.Id;
         state.announcedChannelId = channel.Id;
+        showTuningCover(channel);
         var pm = findPlaybackManager();
         if (pm && serverId()) {
             try {
@@ -223,13 +224,68 @@
     }
 
     // The web player shows the item's image as the video poster while a stream
-    // loads. When switching channel it stops the old stream first, which briefly
-    // shows the old channel's logo. Clear it so only the new channel's logo shows.
+    // loads, and the old channel's logo can flash up while it swaps streams.
+    // Clear the poster and cover the video with the new channel's logo until
+    // the new stream is actually playing.
     function clearOldPoster() {
         var videos = document.querySelectorAll('.videoPlayerContainer video, video.htmlvideoplayer');
         for (var i = 0; i < videos.length; i++) {
             videos[i].removeAttribute('poster');
         }
+    }
+
+    var cover = { el: null, timer: null, check: null, started: false, playing: false };
+
+    function onMediaEvent(e) {
+        if (!cover.el || !e.target || e.target.tagName !== 'VIDEO') { return; }
+        if (e.type === 'emptied' || e.type === 'loadstart') {
+            cover.started = true;
+            e.target.removeAttribute('poster');
+        } else if (e.type === 'playing' && cover.started) {
+            cover.playing = true;
+        } else if (e.type === 'timeupdate' && cover.playing) {
+            // The picture is moving: the new stream is on screen.
+            hideTuningCover();
+        }
+    }
+
+    ['emptied', 'loadstart', 'playing', 'timeupdate'].forEach(function (type) {
+        document.addEventListener(type, onMediaEvent, true);
+    });
+
+    function hideTuningCover() {
+        if (cover.el && cover.el.parentNode) { cover.el.parentNode.removeChild(cover.el); }
+        cover.el = null;
+        cover.started = false;
+        cover.playing = false;
+        clearTimeout(cover.timer);
+        clearInterval(cover.check);
+    }
+
+    function showTuningCover(channel) {
+        hideTuningCover();
+        var container = document.querySelector('.videoPlayerContainer');
+        if (!container || !container.parentNode) { return; }
+        var el = document.createElement('div');
+        el.id = 'nn-cover';
+        if (channel.ImageTags && channel.ImageTags.Primary) {
+            var img = document.createElement('img');
+            img.src = serverBase() + '/Items/' + channel.Id + '/Images/Primary?maxHeight=400&tag=' + channel.ImageTags.Primary;
+            el.appendChild(img);
+        } else {
+            var name = document.createElement('div');
+            name.className = 'nn-cover-name';
+            name.textContent = channel.Name || '';
+            el.appendChild(name);
+        }
+        // Straight after the video container: above the video, below the player controls.
+        container.parentNode.insertBefore(el, container.nextSibling);
+        cover.el = el;
+        clearOldPoster();
+        cover.timer = setTimeout(hideTuningCover, 30000);
+        cover.check = setInterval(function () {
+            if (!document.querySelector('.videoPlayerContainer')) { hideTuningCover(); }
+        }, 1000);
     }
 
     function remoteTune(channel) {
@@ -319,6 +375,9 @@
         '.nn-foot{padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}' +
         '.nn-foot span{margin-right:1.6em}' +
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
+        '#nn-cover{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}' +
+        '#nn-cover img{max-width:40vw;max-height:40vh}' +
+        '#nn-cover .nn-cover-name{color:#fff;font-size:4vw;font-weight:700}' +
         '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:4vw;font-weight:700;color:#fff;' +
         'background:rgba(8,16,36,.85);padding:.15em .5em;border-radius:8px;letter-spacing:.1em}' +
         '#nn-toast{position:fixed;left:30vw;right:30vw;text-align:center;top:5vh;font-size:20px;font-size:1.5vw;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}' +

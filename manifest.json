@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.12.0.12",
+        "changelog": "When changing channel, the new channel's logo shows straight away until its stream starts, instead of the old channel's logo.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.12.0.12.zip",
+        "checksum": "5da04d2576239736de86397ae0a1bc35",
+        "timestamp": "2026-12-17T13:45:00Z"
+      },
+      {
+        "version": "1.12.0.11",
+        "changelog": "When changing channel, the new channel's logo shows straight away until its stream starts, instead of the old channel's logo.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.12.0.11.zip",
+        "checksum": "b108701808bedceea5c9e6675cfbd153",
+        "timestamp": "2026-12-17T13:45:00Z"
+      },
+      {
         "version": "1.11.0.12",
         "changelog": "When changing channel, the old channel's logo no longer flashes up before the new channel starts.",
         "targetAbi": "12.0.0.0",
