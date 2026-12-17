@@ -147,8 +147,12 @@
                 return s; // the new channel is still starting; don't snap back to the old one
             }
             state.pendingTune = null;
-            var changed = id && id !== state.currentChannelId;
-            state.currentChannelId = id;
+            var changed = id && id !== state.announcedChannelId;
+            if (id) { state.announcedChannelId = id; }
+            // While a channel is changing, the server (and the player) can briefly report nothing
+            // playing. Keep the last channel until something else is reported, so the guide
+            // button doesn't vanish.
+            state.currentChannelId = id || localChannelId() || (item ? null : state.currentChannelId);
             if (changed && cfg.ShowOnChannelChange) {
                 loadChannels().then(function () { open(id); });
             }
@@ -160,8 +164,13 @@
 
     // Find jellyfin-web's own playback manager inside its webpack bundle, so we can start
     // the channel directly in this player instead of asking the server to tell us to.
+    var pmLookupAt = 0;
+
     function findPlaybackManager() {
         if (playbackManager) { return playbackManager; }
+        // The lookup scans the bundle, so don't repeat a failed one more than every 10 seconds.
+        if (Date.now() - pmLookupAt < 10000) { return null; }
+        pmLookupAt = Date.now();
         try {
             var chunks = window.webpackChunk;
             if (!chunks || typeof chunks.push !== 'function') { return null; }
@@ -198,6 +207,7 @@
         if (!channel) { return; }
         state.pendingTune = { id: channel.Id, until: Date.now() + 15000 };
         state.currentChannelId = channel.Id;
+        state.announcedChannelId = channel.Id;
         var pm = findPlaybackManager();
         if (pm && serverId()) {
             try {
@@ -232,8 +242,25 @@
             /[#/]video\b/.test(location.hash + location.pathname);
     }
 
+    // The channel this player is showing, straight from jellyfin-web, so it's known
+    // at once instead of waiting for the server's session to catch up.
+    function localChannelId() {
+        var pm = findPlaybackManager();
+        try {
+            var item = pm && typeof pm.currentItem === 'function' ? pm.currentItem() : null;
+            return item && item.Type === 'TvChannel' ? item.Id : null;
+        } catch (err) {
+            return null;
+        }
+    }
+
     function liveTvPlaying() {
-        return videoPlaying() && !!state.currentChannelId;
+        if (!videoPlaying()) { return false; }
+        var local = localChannelId();
+        if (local && local !== state.currentChannelId && !(state.pendingTune && Date.now() < state.pendingTune.until)) {
+            state.currentChannelId = local;
+        }
+        return !!(local || state.currentChannelId);
     }
 
     function osdOpen() {
@@ -746,16 +773,7 @@
 
     // Add a guide button to the player's own control bar, next to Settings, so it shows
     // whenever the player controls do (tap on phones, mouse move on desktop).
-    function ensureOsdButton() {
-        var existing = document.querySelector('.btnNowNext');
-        var wanted = cfg.ShowGuideButton && liveTvPlaying();
-        if (existing) {
-            existing.classList.toggle('hide', !wanted);
-            return;
-        }
-        if (!wanted) { return; }
-        var settings = document.querySelector('.videoOsdBottom .btnVideoOsdSettings');
-        if (!settings || !settings.parentNode) { return; }
+    function makeOsdButton(settings) {
         var btn = settings.cloneNode(true);
         btn.classList.remove('btnVideoOsdSettings', 'hide');
         btn.classList.add('btnNowNext');
@@ -772,6 +790,28 @@
             open(state.currentChannelId);
         });
         settings.parentNode.insertBefore(btn, settings);
+        return btn;
+    }
+
+    var lastSessionNudge = 0;
+
+    // jellyfin-web builds a new player page for each playback (including channel changes)
+    // and keeps old ones in the page, so every player control bar gets its own button.
+    function ensureOsdButton() {
+        if (!state.currentChannelId && videoPlaying() && Date.now() - lastSessionNudge > 2000) {
+            // The 4-second session poll may not have seen the new channel yet.
+            lastSessionNudge = Date.now();
+            refreshSession().then(ensureOsdButton);
+        }
+        var wanted = cfg.ShowGuideButton && liveTvPlaying();
+        var bars = document.querySelectorAll('.videoOsdBottom .btnVideoOsdSettings');
+        for (var i = 0; i < bars.length; i++) {
+            var settings = bars[i];
+            if (!settings.parentNode) { continue; }
+            var btn = settings.parentNode.querySelector('.btnNowNext');
+            if (!btn && wanted) { btn = makeOsdButton(settings); }
+            if (btn) { btn.classList.toggle('hide', !wanted); }
+        }
     }
 
     /* ---------- lifecycle ---------- */
