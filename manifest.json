@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.4.0.12",
+        "changelog": "Adds a plugin icon. Banner fits landscape phone screens better.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.4.0.12.zip",
+        "checksum": "0c537f327968ff80e8bffa2265ef37be",
+        "timestamp": "2026-12-17T06:40:00Z"
+      },
+      {
+        "version": "1.4.0.11",
+        "changelog": "Adds a plugin icon. Banner fits landscape phone screens better.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.4.0.11.zip",
+        "checksum": "c61689beacd8144b7dc9a56c6b2b4f43",
+        "timestamp": "2026-12-17T06:40:00Z"
+      },
+      {
         "version": "1.3.0.12",
         "changelog": "Adds a Now and Next button to the player controls so phones and mouse users can open the guide at any time. Bigger banner text on phones.",
         "targetAbi": "12.0.0.0",
@@ -71,6 +87,7 @@
         "checksum": "efddedac3f51a2d1aebfa6d7c0b890d9",
         "timestamp": "2026-12-17T05:00:00Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/images/thumb.png"
   }
 ]

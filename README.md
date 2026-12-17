@@ -1,6 +1,28 @@
 # Now and Next for Jellyfin
 
+![Now and Next](images/thumb.png)
+
 A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner shows the channel, what's on now (with how long ago it started and a progress bar) and the next programmes. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
+
+## Screenshots
+
+**What's on now and next.** Press Up or Down while watching Live TV.
+
+![Now and next banner](images/tv-now-next.jpg)
+
+**Browse other channels and look ahead** without leaving what you're watching. Press OK to switch.
+
+![Browsing another channel](images/tv-browse.jpg)
+
+**Programme details.** Press i or Info.
+
+![Programme details](images/tv-info.jpg)
+
+**On phones and tablets,** tap the screen and press the TV icon next to Settings.
+
+![Guide button in the player controls](images/phone-controls.jpg)
+
+![Banner on a phone](images/phone-banner.jpg)
 
 ## Controls (while Live TV is playing)
 

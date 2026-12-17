@@ -248,7 +248,8 @@
         'font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(18,32,64,.94),rgba(8,16,36,.96));border-radius:10px;' +
         'box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-size:1.6vw;-webkit-user-select:none;user-select:none;}' +
         '#nn-banner *{box-sizing:border-box}' +
-        '@media (max-width:900px){#nn-banner{font-size:3.3vw;bottom:18vh}}' +
+        '@media (max-width:900px) and (orientation:portrait){#nn-banner{font-size:3.3vw;bottom:18vh}}' +
+        '@media (max-height:500px) and (orientation:landscape){#nn-banner{font-size:2.1vw;bottom:4vh}}' +
         '#nn-banner.nn-hidden{display:none}' +
         '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
