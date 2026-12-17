@@ -595,8 +595,17 @@
             // Only strip when the channel name is followed by a separator, not mid-word ("Monkeys").
             var m = rest.match(/^\s*[:\-\u2013\u2014|\/]+\s*(\S.*)$/);
             if (m) { return m[1]; }
+            if (!/\S/.test(rest)) { return ''; }
         }
         return name;
+    }
+
+    // Title for a guide cell. The guide often splits "Murdertown: Peterborough" into the name
+    // "Murdertown" and the episode title "Peterborough": on the Murdertown channel show "Peterborough".
+    function guideTitle(p, ch) {
+        var name = shortName(p.Name, ch);
+        if (!p.EpisodeTitle) { return name || p.Name; }
+        return name ? name + ': ' + p.EpisodeTitle : p.EpisodeTitle;
     }
 
     function cell(p, index, ch) {
@@ -610,7 +619,7 @@
             title.appendChild(dot);
             if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
         }
-        title.appendChild(document.createTextNode(shortName(p.Name, ch) + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
+        title.appendChild(document.createTextNode(guideTitle(p, ch)));
         c.appendChild(title);
         var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
         if (start <= now && end > start) {
