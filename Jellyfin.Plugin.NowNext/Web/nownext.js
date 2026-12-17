@@ -211,6 +211,7 @@
         var pm = findPlaybackManager();
         if (pm && serverId()) {
             try {
+                clearOldPoster();
                 pm.play({ ids: [channel.Id], serverId: serverId() });
                 open(channel.Id);
                 return;
@@ -219,6 +220,16 @@
             }
         }
         remoteTune(channel);
+    }
+
+    // The web player shows the item's image as the video poster while a stream
+    // loads. When switching channel it stops the old stream first, which briefly
+    // shows the old channel's logo. Clear it so only the new channel's logo shows.
+    function clearOldPoster() {
+        var videos = document.querySelectorAll('.videoPlayerContainer video, video.htmlvideoplayer');
+        for (var i = 0; i < videos.length; i++) {
+            videos[i].removeAttribute('poster');
+        }
     }
 
     function remoteTune(channel) {
