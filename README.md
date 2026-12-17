@@ -55,7 +55,7 @@ Move right to a programme that hasn't started yet and press OK. Each press moves
 3. Cancel the series recording, keeping this programme's recording (one red dot)
 4. Cancel the recording
 
-Programmes that aren't part of a series go straight from step 1 to step 4. The bottom of the banner shows what OK will do next. Your Jellyfin user needs permission to manage Live TV recordings.
+A series recording only records future episodes. If an episode of the series is already on air, it isn't recorded (Jellyfin would normally record the rest of it). Programmes that aren't part of a series go straight from step 1 to step 4. The bottom of the banner shows what OK will do next. Your Jellyfin user needs permission to manage Live TV recordings.
 
 ## Install
 

@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.6.0.12",
+        "changelog": "Series recordings set from the banner only record future episodes, not one that is already on air.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.6.0.12.zip",
+        "checksum": "4320f552f2874c1c056c83cddfb12ad7",
+        "timestamp": "2026-12-17T10:50:00Z"
+      },
+      {
+        "version": "1.6.0.11",
+        "changelog": "Series recordings set from the banner only record future episodes, not one that is already on air.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.6.0.11.zip",
+        "checksum": "ec3b34b1e2ba7c7ea0e2021ff37db7e8",
+        "timestamp": "2026-12-17T10:50:00Z"
+      },
+      {
         "version": "1.5.0.12",
         "changelog": "Press OK on a future programme to record it, again to record the series, again to cancel the series, and again to cancel the recording.",
         "targetAbi": "12.0.0.0",

@@ -557,6 +557,24 @@
         return request('GET', '/LiveTv/Timers/Defaults', { programId: p.Id });
     }
 
+    // Jellyfin's series recording also picks up an episode that is already on air.
+    // Only future episodes are wanted, so cancel any that have already started.
+    // (A cancelled series episode stays cancelled when Jellyfin refreshes the series.)
+    function skipAiringEpisodes(channelId, programId) {
+        return reloadProgram(channelId, programId).then(function (fresh) {
+            if (!fresh || !fresh.SeriesTimerId) { return null; }
+            return request('GET', '/LiveTv/Timers', { seriesTimerId: fresh.SeriesTimerId }).then(function (res) {
+                var now = Date.now();
+                var airing = (res && res.Items || []).filter(function (t) {
+                    return t.Status !== 'Cancelled' && new Date(t.StartDate).getTime() <= now && new Date(t.EndDate).getTime() > now;
+                });
+                return Promise.all(airing.map(function (t) {
+                    return request('DELETE', '/LiveTv/Timers/' + encodeURIComponent(t.Id));
+                }));
+            });
+        });
+    }
+
     function toggleRecording(p, channelId) {
         if (state.recordBusy) { return; }
         state.recordBusy = true;
@@ -567,6 +585,7 @@
                 .then(function () { delete state.seriesDeclined[p.Id]; return 'Recording scheduled'; });
         } else if (step === 'recordSeries') {
             job = timerDefaults(p).then(function (d) { return request('POST', '/LiveTv/SeriesTimers', null, d); })
+                .then(function () { return skipAiringEpisodes(channelId, p.Id); })
                 .then(function () { return 'Series recording scheduled'; });
         } else if (step === 'cancelSeries') {
             job = request('DELETE', '/LiveTv/SeriesTimers/' + encodeURIComponent(p.SeriesTimerId))
