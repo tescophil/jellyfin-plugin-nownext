@@ -611,7 +611,9 @@
     function guideTitle(p, ch) {
         var name = shortName(p.Name, ch);
         if (!p.EpisodeTitle) { return name || p.Name; }
-        return name ? name + ': ' + p.EpisodeTitle : p.EpisodeTitle;
+        // The episode title can repeat the show name too: "Most Haunted Unseen - Season 15 - Episode 001".
+        var episode = shortName(p.EpisodeTitle, ch) || p.EpisodeTitle;
+        return name ? name + ': ' + episode : episode;
     }
 
     function cell(p, index, ch) {

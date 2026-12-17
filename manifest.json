@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.22.0.12",
+        "changelog": "Episode titles that repeat the channel name are shortened too, such as \"Most Haunted Unseen - Season 15 - Episode 001\" showing as \"Season 15 - Episode 001\".",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.22.0.12.zip",
+        "checksum": "9070fbe7e864df2f6a82eebe5e4e7a80",
+        "timestamp": "2026-12-17T22:45:00Z"
+      },
+      {
+        "version": "1.22.0.11",
+        "changelog": "Episode titles that repeat the channel name are shortened too, such as \"Most Haunted Unseen - Season 15 - Episode 001\" showing as \"Season 15 - Episode 001\".",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.22.0.11.zip",
+        "checksum": "022dabb5e6c2b6421497fe3361bfefde",
+        "timestamp": "2026-12-17T22:45:00Z"
+      },
+      {
         "version": "1.21.0.12",
         "changelog": "The programme row uses the full width when a time arrow isn't shown, and the banner keeps the same height when the programme on now scrolls out of view.",
         "targetAbi": "12.0.0.0",
