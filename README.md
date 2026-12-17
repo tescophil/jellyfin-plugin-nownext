@@ -14,7 +14,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ![Browsing another channel](images/tv-browse.jpg)
 
-**Record from the banner.** Press OK on a future programme to record it (red dot), again to record the series.
+**Record from the banner.** On a future programme, OK shows the details, then records it (red dot), then the series.
 
 ![Recording scheduled](images/tv-record.jpg)
 
@@ -33,7 +33,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | Up / Down | Open the banner | Browse channels up / down |
 | Channel Up / Down, Page Up / Down | Change channel straight away | Browse channels |
 | Left / Right | (normal player behaviour) | Look back / ahead in time |
-| OK / Enter | (normal player behaviour) | Watch the channel you're browsing, or set a recording on a future programme (see below) |
+| OK / Enter | (normal player behaviour) | Watch, show details, or record, depending on the programme (see below) |
 | i / Info | Open with programme details | Show / hide programme details |
 | Number keys | Tune to that channel number | Tune to that channel number |
 | Back / Escape | (normal player behaviour) | Close the banner |
@@ -44,16 +44,21 @@ Phones, tablets and mouse: tap the screen (or move the mouse) to show the player
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
 
-### Recording
+### OK button
 
-Move right to a programme that hasn't started yet and press OK. Each press moves one step:
+The yellow label at the top of the banner always says what OK will do next.
 
-1. Record this programme (one red dot)
-2. Record the whole series (two red dots)
-3. Cancel the series recording, keeping this programme's recording (one red dot)
-4. Cancel the recording
+- **Programme you're watching:** OK shows its details, OK again hides them.
+- **Programme on now on another channel:** OK switches to that channel.
+- **Programme that hasn't started yet:** each press moves one step, so you don't need an i button:
+  1. Show the programme details
+  2. Record it (one red dot)
+  3. Record the whole series (two red dots)
+  4. Cancel the series recording, keeping this programme's recording (one red dot)
+  5. Cancel the recording
+  6. Hide the details
 
-A series recording only records future episodes. If an episode of the series is already on air, it isn't recorded (Jellyfin would normally record the rest of it). Programmes that aren't part of a series go straight from step 1 to step 4. The bottom of the banner shows what OK will do next. Your Jellyfin user needs permission to manage Live TV recordings.
+Programmes that aren't part of a series skip steps 3 and 4. A series recording only records future episodes. If an episode of the series is already on air, it isn't recorded (Jellyfin would normally record the rest of it). Your Jellyfin user needs permission to manage Live TV recordings.
 
 ## Install
 

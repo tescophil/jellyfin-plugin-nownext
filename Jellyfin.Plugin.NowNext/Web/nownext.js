@@ -21,6 +21,7 @@
         hideTimer: null,
         programs: {},
         seriesDeclined: {},
+        cycleDone: {},
         recordBusy: false
     };
 
@@ -366,9 +367,8 @@
         }
         if (ch.ChannelNumber) { head.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
         head.appendChild(el('span', 'nn-name', ch.Name));
-        if (ch.Id !== state.currentChannelId) {
-            head.appendChild(el('span', 'nn-tag', 'OK to watch'));
-        }
+        var selNow = list && list[Math.min(state.col, list.length - 1)];
+        head.appendChild(el('span', 'nn-tag', okTag(okHint(ch, selNow))));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
         close.title = 'Close';
@@ -403,7 +403,7 @@
 
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', sel && isFuture(sel) ? recordHint(sel) : 'Watch'], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
             .forEach(function (h) {
                 var s = el('span');
                 s.appendChild(el('b', null, h[0]));
@@ -545,6 +545,28 @@
         return { record: 'Record', recordSeries: 'Record series', cancelSeries: 'Cancel series', cancel: 'Cancel recording' }[nextRecordStep(p)];
     }
 
+    function okHint(ch, p) {
+        if (p && isFuture(p)) {
+            if (!state.info) { return 'Info'; }
+            if (state.cycleDone[p.Id] && recordState(p) === 'none') { return 'Hide info'; }
+            return recordHint(p);
+        }
+        if (ch && ch.Id === state.currentChannelId) { return state.info ? 'Hide info' : 'Info'; }
+        return 'Watch';
+    }
+
+    function okTag(hint) {
+        return {
+            'Watch': 'OK to watch',
+            'Info': 'OK for info',
+            'Hide info': 'OK to hide info',
+            'Record': 'OK to record',
+            'Record series': 'OK to record series',
+            'Cancel series': 'OK to cancel series recording',
+            'Cancel recording': 'OK to cancel recording'
+        }[hint] || ('OK: ' + hint);
+    }
+
     function reloadProgram(channelId, programId) {
         delete state.programs[channelId];
         return loadPrograms(channelId).then(function (list) {
@@ -582,7 +604,11 @@
         var job;
         if (step === 'record') {
             job = timerDefaults(p).then(function (d) { return request('POST', '/LiveTv/Timers', null, d); })
-                .then(function () { delete state.seriesDeclined[p.Id]; return 'Recording scheduled'; });
+                .then(function () {
+                    delete state.seriesDeclined[p.Id];
+                    delete state.cycleDone[p.Id];
+                    return 'Recording scheduled';
+                });
         } else if (step === 'recordSeries') {
             job = timerDefaults(p).then(function (d) { return request('POST', '/LiveTv/SeriesTimers', null, d); })
                 .then(function () { return skipAiringEpisodes(channelId, p.Id); })
@@ -601,7 +627,11 @@
                 .then(function () { return 'Series recording cancelled'; });
         } else {
             job = request('DELETE', '/LiveTv/Timers/' + encodeURIComponent(p.TimerId))
-                .then(function () { delete state.seriesDeclined[p.Id]; return 'Recording cancelled'; });
+                .then(function () {
+                    delete state.seriesDeclined[p.Id];
+                    state.cycleDone[p.Id] = true;
+                    return 'Recording cancelled';
+                });
         }
         job.then(function (msg) {
             toast(msg, true);
@@ -621,7 +651,25 @@
         var list = ch && (state.programs[ch.Id] || {}).list;
         var p = list && list[state.col];
         if (p && isFuture(p)) {
-            toggleRecording(p, ch.Id);
+            // Show info first, then step through the recording options, then hide info.
+            if (!state.info) {
+                state.info = true;
+            } else if (state.cycleDone[p.Id] && recordState(p) === 'none') {
+                delete state.cycleDone[p.Id];
+                state.info = false;
+            } else {
+                toggleRecording(p, ch.Id);
+                return;
+            }
+            bumpHide();
+            render();
+            return;
+        }
+        if (ch.Id === state.currentChannelId) {
+            // The programme you're watching: OK shows and hides its details.
+            state.info = !state.info;
+            bumpHide();
+            render();
             return;
         }
         watch();
