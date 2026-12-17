@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.23.0.12",
+        "changelog": "The red, yellow and blue keys sit on the right of the bottom row, with the other controls on the left.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.23.0.12.zip",
+        "checksum": "7418d5faf3c86751b805422dc3ff9e83",
+        "timestamp": "2026-12-17T23:15:00Z"
+      },
+      {
+        "version": "1.23.0.11",
+        "changelog": "The red, yellow and blue keys sit on the right of the bottom row, with the other controls on the left.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.23.0.11.zip",
+        "checksum": "5fb300e69da9c2262069c50cfaf7592f",
+        "timestamp": "2026-12-17T23:15:00Z"
+      },
+      {
         "version": "1.22.0.12",
         "changelog": "Episode titles that repeat the channel name are shortened too, such as \"Most Haunted Unseen - Season 15 - Episode 001\" showing as \"Season 15 - Episode 001\".",
         "targetAbi": "12.0.0.0",

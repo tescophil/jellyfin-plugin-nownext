@@ -379,7 +379,7 @@
         '.nn-info b{display:block;font-size:1.05em;margin-bottom:.2em}' +
         '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
         '.nn-foot{padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}' +
-        '.nn-foot span{margin-right:1.6em}' +
+        '.nn-foot{display:-webkit-flex;display:flex}.nn-foot span{margin-right:1.6em;-webkit-flex:0 0 auto;flex:0 0 auto}.nn-foot span:last-child{margin-right:0}.nn-foot span.nn-click:nth-last-child(3){margin-left:auto}' +
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
         '#nn-cover{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}' +
         '#nn-cover img{max-width:40vw;max-height:40vh}' +
@@ -518,10 +518,10 @@
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
         [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
+            ['Back', 'Close'],
             ['', 'Favourite', 'nn-k-red', toggleFavourite],
             ['', 'Next fav', 'nn-k-yellow', function () { jumpFavourite(1); }],
-            ['', 'Prev fav', 'nn-k-blue', function () { jumpFavourite(-1); }],
-            ['Back', 'Close']]
+            ['', 'Prev fav', 'nn-k-blue', function () { jumpFavourite(-1); }]]
             .forEach(function (h) {
                 var s = el('span', h[3] ? 'nn-click' : null);
                 if (h[3]) { s.onclick = h[3]; }
