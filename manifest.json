@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.5.0.12",
+        "changelog": "Press OK on a future programme to record it, again to record the series, again to cancel the series, and again to cancel the recording.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.5.0.12.zip",
+        "checksum": "b5d388740e152e5763dc8e3261f0d1cc",
+        "timestamp": "2026-12-17T10:40:00Z"
+      },
+      {
+        "version": "1.5.0.11",
+        "changelog": "Press OK on a future programme to record it, again to record the series, again to cancel the series, and again to cancel the recording.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.5.0.11.zip",
+        "checksum": "2cc04363890f2857e52a44881bc2be48",
+        "timestamp": "2026-12-17T10:40:00Z"
+      },
+      {
         "version": "1.4.0.12",
         "changelog": "Adds a plugin icon. Banner fits landscape phone screens better.",
         "targetAbi": "12.0.0.0",

@@ -19,7 +19,9 @@
         numberBuffer: '',
         numberTimer: null,
         hideTimer: null,
-        programs: {}
+        programs: {},
+        seriesDeclined: {},
+        recordBusy: false
     };
 
     var KEY = {
@@ -74,14 +76,17 @@
         }
     }
 
-    function request(method, path, query) {
+    function request(method, path, query, body) {
         var c = creds();
         if (!c.token) { return Promise.reject(new Error('not signed in')); }
         var qs = query ? '?' + Object.keys(query).filter(function (k) { return query[k] !== undefined && query[k] !== null; })
             .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(query[k]); }).join('&') : '';
         return fetch(serverBase() + path + qs, {
             method: method,
-            headers: { 'Authorization': 'MediaBrowser Token="' + c.token + '"', 'Accept': 'application/json' }
+            headers: body === undefined ?
+                { 'Authorization': 'MediaBrowser Token="' + c.token + '"', 'Accept': 'application/json' } :
+                { 'Authorization': 'MediaBrowser Token="' + c.token + '"', 'Accept': 'application/json', 'Content-Type': 'application/json' },
+            body: body === undefined ? undefined : JSON.stringify(body)
         }).then(function (r) {
             if (!r.ok) { throw new Error('HTTP ' + r.status); }
             return r.status === 204 ? null : r.text().then(function (t) { return t ? JSON.parse(t) : null; });
@@ -278,7 +283,10 @@
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
         '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:4vw;font-weight:700;color:#fff;' +
         'background:rgba(8,16,36,.85);padding:.15em .5em;border-radius:8px;letter-spacing:.1em}' +
-        '#nn-toast{position:fixed;left:5vw;right:5vw;text-align:center;bottom:3vh;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}';
+        '#nn-toast{position:fixed;left:30vw;right:30vw;text-align:center;top:5vh;font-size:20px;font-size:1.5vw;z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}' +
+        '#nn-toast.nn-ok{background:#1f3b73}' +
+        '.nn-rec{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:#e53935;margin-right:.4em;vertical-align:.06em;box-shadow:0 0 0 .1em rgba(255,255,255,.85)}' +
+        '.nn-rec2{margin-left:-.25em}';
 
     var root, numberEl;
 
@@ -300,8 +308,10 @@
         root.addEventListener('mousemove', bumpHide);
     }
 
-    function toast(msg) {
-        var t = el('div', null, msg);
+    function toast(msg, ok) {
+        var old = document.getElementById('nn-toast');
+        if (old) { old.remove(); }
+        var t = el('div', ok ? 'nn-ok' : null, msg);
         t.id = 'nn-toast';
         document.body.appendChild(t);
         setTimeout(function () { t.remove(); }, 3000);
@@ -392,7 +402,8 @@
         }
 
         var foot = el('div', 'nn-foot');
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', 'Watch'], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
+        var sel = list && list[state.col];
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', sel && isFuture(sel) ? recordHint(sel) : 'Watch'], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
             .forEach(function (h) {
                 var s = el('span');
                 s.appendChild(el('b', null, h[0]));
@@ -405,7 +416,16 @@
     function cell(p, index, ch) {
         var c = el('div', 'nn-cell' + (index === state.col ? ' nn-sel' : ''));
         c.appendChild(el('div', 'nn-when', whenLabel(p)));
-        c.appendChild(el('div', 'nn-title', p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
+        var title = el('div', 'nn-title');
+        var rec = recordState(p);
+        if (rec !== 'none') {
+            var dot = el('span', 'nn-rec');
+            dot.title = rec === 'series' ? 'Series recording scheduled' : 'Recording scheduled';
+            title.appendChild(dot);
+            if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
+        }
+        title.appendChild(document.createTextNode(p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
+        c.appendChild(title);
         var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
         if (start <= now && end > start) {
             var bar = el('div', 'nn-bar');
@@ -416,7 +436,7 @@
         }
         c.title = p.Name;
         c.onclick = function () {
-            if (state.col === index) { watch(); } else { state.col = index; state.selectedTime = new Date(p.StartDate).getTime(); bumpHide(); render(); }
+            if (state.col === index) { activate(); } else { state.col = index; state.selectedTime = new Date(p.StartDate).getTime(); bumpHide(); render(); }
         };
         return c;
     }
@@ -500,6 +520,94 @@
         render();
     }
 
+    /* ---------- recording ---------- */
+
+    function isFuture(p) { return new Date(p.StartDate).getTime() > Date.now(); }
+
+    function hasTimer(p) { return !!p.TimerId && p.TimerStatus !== 'Cancelled'; }
+
+    function recordState(p) {
+        if (p.SeriesTimerId) { return 'series'; }
+        return hasTimer(p) ? 'single' : 'none';
+    }
+
+    // OK on a future programme steps through:
+    // nothing -> record it -> record the series -> cancel the series (keep this one) -> cancel it.
+    function nextRecordStep(p) {
+        var st = recordState(p);
+        if (st === 'none') { return 'record'; }
+        if (st === 'series') { return 'cancelSeries'; }
+        if (p.IsSeries && !state.seriesDeclined[p.Id]) { return 'recordSeries'; }
+        return 'cancel';
+    }
+
+    function recordHint(p) {
+        return { record: 'Record', recordSeries: 'Record series', cancelSeries: 'Cancel series', cancel: 'Cancel recording' }[nextRecordStep(p)];
+    }
+
+    function reloadProgram(channelId, programId) {
+        delete state.programs[channelId];
+        return loadPrograms(channelId).then(function (list) {
+            if (state.visible) { render(); }
+            return list.filter(function (x) { return x.Id === programId; })[0];
+        });
+    }
+
+    function timerDefaults(p) {
+        return request('GET', '/LiveTv/Timers/Defaults', { programId: p.Id });
+    }
+
+    function toggleRecording(p, channelId) {
+        if (state.recordBusy) { return; }
+        state.recordBusy = true;
+        var step = nextRecordStep(p);
+        var job;
+        if (step === 'record') {
+            job = timerDefaults(p).then(function (d) { return request('POST', '/LiveTv/Timers', null, d); })
+                .then(function () { delete state.seriesDeclined[p.Id]; return 'Recording scheduled'; });
+        } else if (step === 'recordSeries') {
+            job = timerDefaults(p).then(function (d) { return request('POST', '/LiveTv/SeriesTimers', null, d); })
+                .then(function () { return 'Series recording scheduled'; });
+        } else if (step === 'cancelSeries') {
+            job = request('DELETE', '/LiveTv/SeriesTimers/' + encodeURIComponent(p.SeriesTimerId))
+                .then(function () { return reloadProgram(channelId, p.Id); })
+                .then(function (fresh) {
+                    state.seriesDeclined[p.Id] = true;
+                    // Cancelling a series also removes its recordings; keep this one, as asked.
+                    if (fresh && !hasTimer(fresh)) {
+                        return timerDefaults(fresh).then(function (d) { return request('POST', '/LiveTv/Timers', null, d); });
+                    }
+                    return null;
+                })
+                .then(function () { return 'Series recording cancelled'; });
+        } else {
+            job = request('DELETE', '/LiveTv/Timers/' + encodeURIComponent(p.TimerId))
+                .then(function () { delete state.seriesDeclined[p.Id]; return 'Recording cancelled'; });
+        }
+        job.then(function (msg) {
+            toast(msg, true);
+            return reloadProgram(channelId, p.Id);
+        }).catch(function (err) {
+            console.warn('NowNext: recording change failed', err);
+            toast(/40[13]/.test(String(err)) ? 'You don\u2019t have permission to manage recordings' : 'Could not change the recording');
+        }).then(function () {
+            state.recordBusy = false;
+            bumpHide();
+        });
+    }
+
+    // OK / tap on the selected programme: record future programmes, otherwise watch.
+    function activate() {
+        var ch = browsedChannel();
+        var list = ch && (state.programs[ch.Id] || {}).list;
+        var p = list && list[state.col];
+        if (p && isFuture(p)) {
+            toggleRecording(p, ch.Id);
+            return;
+        }
+        watch();
+    }
+
     function watch() {
         var ch = browsedChannel();
         if (!ch) { return; }
@@ -545,7 +653,7 @@
                 case 'down': case 'chDown': moveChannel(-1); break;
                 case 'left': moveTime(-1); break;
                 case 'right': moveTime(1); break;
-                case 'ok': watch(); break;
+                case 'ok': activate(); break;
                 case 'info': state.info = !state.info; bumpHide(); render(); break;
                 case 'back': hide(); break;
                 case 'digit': numberKey(e); break;
@@ -639,7 +747,7 @@
         var downSeen = okDownSeen;
         if (e.type === 'keyup') { okDownSeen = false; }
         if (!state.visible) { return; }
-        if (e.type === 'keyup' && !downSeen) { watch(); }
+        if (e.type === 'keyup' && !downSeen) { activate(); }
         e.preventDefault();
         e.stopImmediatePropagation();
     }
@@ -653,7 +761,7 @@
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.type !== 'click' && e.type !== 'touchend') { return; }
-        if (isWebOs) { watch(); } else { hide(); }
+        if (isWebOs) { activate(); } else { hide(); }
     }
 
     window.addEventListener('keydown', onKeyDownWrapper, true);

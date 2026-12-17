@@ -14,6 +14,10 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ![Browsing another channel](images/tv-browse.jpg)
 
+**Record from the banner.** Press OK on a future programme to record it, again to record the series.
+
+![Series recording scheduled](images/tv-record.jpg)
+
 **Programme details.** Press i or Info.
 
 ![Programme details](images/tv-info.jpg)
@@ -31,7 +35,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | Up / Down | Open the banner | Browse channels up / down |
 | Channel Up / Down, Page Up / Down | Change channel straight away | Browse channels |
 | Left / Right | (normal player behaviour) | Look back / ahead in time |
-| OK / Enter | (normal player behaviour) | Watch the channel you're browsing |
+| OK / Enter | (normal player behaviour) | Watch the channel you're browsing, or set a recording on a future programme (see below) |
 | i / Info | Open with programme details | Show / hide programme details |
 | Number keys | Tune to that channel number | Tune to that channel number |
 | Back / Escape | (normal player behaviour) | Close the banner |
@@ -41,6 +45,17 @@ LG Magic Remote: if the pointer is showing, OK arrives as a click. While the ban
 Phones, tablets and mouse: tap the screen (or move the mouse) to show the player controls, then press the **TV icon** next to Settings to open the guide. In the banner, tap a programme to select it, tap it again to watch, and use the arrows to change channel. Tap outside the banner to close it.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
+
+### Recording
+
+Move right to a programme that hasn't started yet and press OK. Each press moves one step:
+
+1. Record this programme (one red dot)
+2. Record the whole series (two red dots)
+3. Cancel the series recording, keeping this programme's recording (one red dot)
+4. Cancel the recording
+
+Programmes that aren't part of a series go straight from step 1 to step 4. The bottom of the banner shows what OK will do next. Your Jellyfin user needs permission to manage Live TV recordings.
 
 ## Install
 
