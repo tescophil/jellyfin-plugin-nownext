@@ -595,6 +595,9 @@
             // Only strip when the channel name is followed by a separator, not mid-word ("Monkeys").
             var m = rest.match(/^\s*[:\-\u2013\u2014|\/]+\s*(\S.*)$/);
             if (m) { return m[1]; }
+            // A season / episode tag straight after the name: "Most Haunted S16-23: ..." -> "S16-23: ...".
+            var se = rest.match(/^\s+((?:S\d+\s*(?:[-xE.]\s*\d+)?|Series\s+\d+|Season\s+\d+|Ep(?:isode)?\.?\s*\d+)\b.*)$/i);
+            if (se) { return se[1]; }
             if (!/\S/.test(rest)) { return ''; }
         }
         return name;

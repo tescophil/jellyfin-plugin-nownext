@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.17.0.12",
+        "changelog": "Shorter programme names in more cases: show and episode split by the guide (\"Murdertown\" / \"Peterborough\"), and a season/episode tag after the name (\"Most Haunted S16-23: ...\" shows as \"S16-23: ...\").",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.17.0.12.zip",
+        "checksum": "df6cca4085433cf0fd50acd96cee0caa",
+        "timestamp": "2026-12-17T22:20:00Z"
+      },
+      {
+        "version": "1.17.0.11",
+        "changelog": "Shorter programme names in more cases: show and episode split by the guide (\"Murdertown\" / \"Peterborough\"), and a season/episode tag after the name (\"Most Haunted S16-23: ...\" shows as \"S16-23: ...\").",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.17.0.11.zip",
+        "checksum": "85b5f918d835c3067fb9e500b014e75c",
+        "timestamp": "2026-12-17T22:20:00Z"
+      },
+      {
         "version": "1.16.0.12",
         "changelog": "Programme names are also shortened when the guide splits the show and episode, such as \"Murdertown\" / \"Peterborough\" on the Murdertown channel.",
         "targetAbi": "12.0.0.0",
