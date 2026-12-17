@@ -1,0 +1,555 @@
+/* Now and Next: a channel-surfing mini guide for Jellyfin Live TV. */
+(function () {
+    'use strict';
+    if (window.__nowNextLoaded) { return; }
+    window.__nowNextLoaded = true;
+
+    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true };
+
+    var state = {
+        channels: [],
+        channelsLoadedAt: 0,
+        session: null,
+        currentChannelId: null,
+        browseIndex: -1,
+        selectedTime: null,
+        col: 0,
+        visible: false,
+        info: false,
+        numberBuffer: '',
+        numberTimer: null,
+        hideTimer: null,
+        programs: {}
+    };
+
+    var KEY = {
+        up: [38], down: [40], left: [37], right: [39],
+        chUp: [33, 427], chDown: [34, 428],
+        ok: [13],
+        info: [73, 457],
+        back: [27, 8, 461, 10009]
+    };
+    var KEY_NAMES = {
+        ChannelUp: 'chUp', ChannelDown: 'chDown', PageUp: 'chUp', PageDown: 'chDown',
+        ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+        Enter: 'ok', Info: 'info', i: 'info', I: 'info',
+        Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back'
+    };
+
+    function keyAction(e) {
+        if (e.key && KEY_NAMES[e.key]) { return KEY_NAMES[e.key]; }
+        var code = e.keyCode || e.which;
+        for (var k in KEY) {
+            if (KEY[k].indexOf(code) !== -1) { return k; }
+        }
+        if ((code >= 48 && code <= 57) || (code >= 96 && code <= 105)) { return 'digit'; }
+        return null;
+    }
+
+    /* ---------- API helpers ---------- */
+
+    function serverBase() {
+        var api = window.ApiClient;
+        if (api && typeof api.serverAddress === 'function' && api.serverAddress()) {
+            return api.serverAddress().replace(/\/$/, '');
+        }
+        return location.origin + location.pathname.replace(/\/web\/.*$/i, '').replace(/\/$/, '');
+    }
+
+    function creds() {
+        var api = window.ApiClient;
+        if (api && typeof api.accessToken === 'function' && api.accessToken()) {
+            return {
+                token: api.accessToken(),
+                userId: api.getCurrentUserId(),
+                deviceId: typeof api.deviceId === 'function' ? api.deviceId() : null
+            };
+        }
+        try {
+            var c = JSON.parse(localStorage.getItem('jellyfin_credentials') || '{}');
+            var s = (c.Servers || [])[0] || {};
+            return { token: s.AccessToken, userId: s.UserId, deviceId: localStorage.getItem('_deviceId2') };
+        } catch (err) {
+            return {};
+        }
+    }
+
+    function request(method, path, query) {
+        var c = creds();
+        if (!c.token) { return Promise.reject(new Error('not signed in')); }
+        var qs = query ? '?' + Object.keys(query).filter(function (k) { return query[k] !== undefined && query[k] !== null; })
+            .map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(query[k]); }).join('&') : '';
+        return fetch(serverBase() + path + qs, {
+            method: method,
+            headers: { 'Authorization': 'MediaBrowser Token="' + c.token + '"', 'Accept': 'application/json' }
+        }).then(function (r) {
+            if (!r.ok) { throw new Error('HTTP ' + r.status); }
+            return r.status === 204 ? null : r.text().then(function (t) { return t ? JSON.parse(t) : null; });
+        });
+    }
+
+    function loadConfig() {
+        fetch(serverBase() + '/NowNext/config').then(function (r) { return r.json(); })
+            .then(function (c) { Object.assign(cfg, c); }).catch(function () { /* keep defaults */ });
+    }
+
+    function channelSort(a, b) {
+        var na = parseFloat(a.ChannelNumber), nb = parseFloat(b.ChannelNumber);
+        if (!isNaN(na) && !isNaN(nb) && na !== nb) { return na - nb; }
+        if (isNaN(na) !== isNaN(nb)) { return isNaN(na) ? 1 : -1; }
+        return (a.Name || '').localeCompare(b.Name || '');
+    }
+
+    function loadChannels(force) {
+        if (!force && state.channels.length && Date.now() - state.channelsLoadedAt < 10 * 60 * 1000) {
+            return Promise.resolve(state.channels);
+        }
+        return request('GET', '/LiveTv/Channels', {
+            userId: creds().userId, enableImages: true, imageTypeLimit: 1, enableUserData: false, enableTotalRecordCount: false
+        }).then(function (res) {
+            state.channels = (res.Items || []).slice().sort(channelSort);
+            state.channelsLoadedAt = Date.now();
+            return state.channels;
+        });
+    }
+
+    function loadPrograms(channelId) {
+        var cached = state.programs[channelId];
+        if (cached && Date.now() - cached.at < 3 * 60 * 1000) { return Promise.resolve(cached.list); }
+        return request('GET', '/LiveTv/Programs', {
+            channelIds: channelId, userId: creds().userId, minEndDate: new Date().toISOString(),
+            sortBy: 'StartDate', sortOrder: 'Ascending', limit: 12, enableImages: false, enableUserData: false,
+            fields: 'Overview'
+        }).then(function (res) {
+            var now = Date.now();
+            var list = (res.Items || []).filter(function (p) { return new Date(p.EndDate).getTime() > now; });
+            state.programs[channelId] = { at: Date.now(), list: list };
+            return list;
+        }).catch(function () { return []; });
+    }
+
+    function refreshSession() {
+        var c = creds();
+        if (!c.token || !c.deviceId) { return Promise.resolve(null); }
+        return request('GET', '/Sessions', { deviceId: c.deviceId }).then(function (list) {
+            var s = (list || [])[0] || null;
+            state.session = s;
+            var item = s && s.NowPlayingItem;
+            var id = item && item.Type === 'TvChannel' ? item.Id : null;
+            var changed = id && id !== state.currentChannelId;
+            state.currentChannelId = id;
+            if (changed && cfg.ShowOnChannelChange) {
+                loadChannels().then(function () { open(id); });
+            }
+            return s;
+        }).catch(function () { return null; });
+    }
+
+    function tune(channel) {
+        if (!channel) { return; }
+        var go = state.session ? Promise.resolve(state.session) : refreshSession();
+        go.then(function (s) {
+            if (!s) { throw new Error('no session'); }
+            state.currentChannelId = channel.Id;
+            state.session = s;
+            return request('POST', '/Sessions/' + s.Id + '/Playing', { playCommand: 'PlayNow', itemIds: channel.Id });
+        }).then(function () {
+            open(channel.Id);
+        }).catch(function () {
+            toast('Could not change channel');
+        });
+    }
+
+    /* ---------- detection ---------- */
+
+    function videoPlaying() {
+        return !!document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer') ||
+            /[#/]video\b/.test(location.hash + location.pathname);
+    }
+
+    function liveTvPlaying() {
+        return videoPlaying() && !!state.currentChannelId;
+    }
+
+    function osdOpen() {
+        var osd = document.querySelector('.videoOsdBottom');
+        if (!osd) { return false; }
+        return !osd.classList.contains('videoOsdBottom-hidden') && !osd.classList.contains('hide') && osd.offsetParent !== null;
+    }
+
+    function typingInField() {
+        var el = document.activeElement;
+        return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    }
+
+    /* ---------- UI ---------- */
+
+    var css = '' +
+        '#nn-banner{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);width:min(1100px,92vw);z-index:2147483000;' +
+        'font-family:inherit;color:#fff;background:linear-gradient(180deg,rgba(18,32,64,.94),rgba(8,16,36,.96));border-radius:10px;' +
+        'box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;font-size:clamp(13px,1.35vw,20px);user-select:none;}' +
+        '#nn-banner.nn-hidden{display:none}' +
+        '.nn-head{display:flex;align-items:center;gap:.8em;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
+        '.nn-logo{height:2em;max-width:5em;object-fit:contain}' +
+        '.nn-num{font-weight:700;opacity:.9}' +
+        '.nn-name{font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-tag{font-size:.75em;padding:.15em .5em;border-radius:4px;background:#e0a800;color:#000;font-weight:700}' +
+        '.nn-clock{opacity:.85;white-space:nowrap}' +
+        '.nn-arrows{display:flex;flex-direction:column;line-height:1}' +
+        '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:0 .3em;opacity:.8}' +
+        '.nn-btn:hover{opacity:1}' +
+        '.nn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em;padding:.5em .9em}' +
+        '.nn-cell{cursor:pointer;min-width:0}' +
+        '.nn-when{font-size:.8em;opacity:.8;margin-bottom:.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-title{padding:.35em .55em;border-radius:4px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-cell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
+        '.nn-bar{height:3px;background:rgba(255,255,255,.2);margin-top:.3em;border-radius:2px;overflow:hidden}' +
+        '.nn-bar>i{display:block;height:100%;background:#f5c518}' +
+        '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
+        '.nn-info b{display:block;font-size:1.05em;margin-bottom:.2em}' +
+        '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+        '.nn-foot{display:flex;gap:1.6em;flex-wrap:wrap;padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25)}' +
+        '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
+        '#nn-number{position:fixed;top:6vh;right:5vw;z-index:2147483001;font-size:clamp(28px,4vw,56px);font-weight:700;color:#fff;' +
+        'background:rgba(8,16,36,.85);padding:.15em .5em;border-radius:8px;letter-spacing:.1em}' +
+        '#nn-open{position:fixed;left:2vw;top:2vh;z-index:2147482999;border:0;border-radius:20px;padding:.5em 1em;cursor:pointer;' +
+        'background:rgba(8,16,36,.8);color:#fff;font-size:14px;transition:opacity .3s}' +
+        '#nn-open.nn-faded{opacity:0;pointer-events:none}' +
+        '#nn-toast{position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:2147483002;background:#b00020;color:#fff;padding:.5em 1em;border-radius:6px}';
+
+    var root, numberEl, openBtn, openBtnTimer;
+
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) { e.className = cls; }
+        if (text !== undefined) { e.textContent = text; }
+        return e;
+    }
+
+    function ensureDom() {
+        if (root) { return; }
+        var style = el('style');
+        style.textContent = css;
+        document.head.appendChild(style);
+        root = el('div', 'nn-hidden');
+        root.id = 'nn-banner';
+        document.body.appendChild(root);
+        root.addEventListener('mousemove', bumpHide);
+    }
+
+    function toast(msg) {
+        var t = el('div', null, msg);
+        t.id = 'nn-toast';
+        document.body.appendChild(t);
+        setTimeout(function () { t.remove(); }, 3000);
+    }
+
+    function fmtTime(d) {
+        return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function fmtClock() {
+        var d = new Date();
+        return fmtTime(d) + ' ' + d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: '2-digit' });
+    }
+
+    function minutes(ms) { return Math.max(0, Math.round(ms / 60000)); }
+
+    function whenLabel(p) {
+        var now = Date.now();
+        var start = new Date(p.StartDate).getTime();
+        if (start <= now) {
+            var m = minutes(now - start);
+            return m < 1 ? 'Just started' : 'Started ' + (m < 60 ? m + ' min' + (m === 1 ? '' : 's') : Math.floor(m / 60) + 'h ' + (m % 60) + 'm') + ' ago';
+        }
+        return fmtTime(new Date(start));
+    }
+
+    function browsedChannel() { return state.channels[state.browseIndex]; }
+
+    function render() {
+        ensureDom();
+        var ch = browsedChannel();
+        if (!ch) { return; }
+        var list = (state.programs[ch.Id] || {}).list;
+        root.textContent = '';
+
+        var head = el('div', 'nn-head');
+        var arrows = el('div', 'nn-arrows');
+        var upBtn = el('button', 'nn-btn', '\u25B2');
+        var downBtn = el('button', 'nn-btn', '\u25BC');
+        upBtn.title = 'Channel up';
+        downBtn.title = 'Channel down';
+        upBtn.onclick = function () { moveChannel(1); };
+        downBtn.onclick = function () { moveChannel(-1); };
+        arrows.appendChild(upBtn);
+        arrows.appendChild(downBtn);
+        head.appendChild(arrows);
+        if (ch.ImageTags && ch.ImageTags.Primary) {
+            var img = el('img', 'nn-logo');
+            img.alt = '';
+            img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
+            head.appendChild(img);
+        }
+        if (ch.ChannelNumber) { head.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
+        head.appendChild(el('span', 'nn-name', ch.Name));
+        if (ch.Id !== state.currentChannelId) {
+            head.appendChild(el('span', 'nn-tag', 'OK to watch'));
+        }
+        head.appendChild(el('span', 'nn-clock', fmtClock()));
+        var close = el('button', 'nn-btn', '\u2715');
+        close.title = 'Close';
+        close.onclick = hide;
+        head.appendChild(close);
+        root.appendChild(head);
+
+        var grid = el('div', 'nn-grid');
+        if (!list) {
+            grid.appendChild(el('div', 'nn-when', 'Loading guide\u2026'));
+        } else if (!list.length) {
+            grid.appendChild(el('div', 'nn-when', 'No guide information'));
+        } else {
+            state.col = Math.min(state.col, list.length - 1);
+            var first = Math.max(0, Math.min(state.col - 1, list.length - 3));
+            for (var i = first; i < Math.min(first + 3, list.length); i++) {
+                grid.appendChild(cell(list[i], i, ch));
+            }
+        }
+        root.appendChild(grid);
+
+        if (state.info && list && list[state.col]) {
+            var p = list[state.col];
+            var info = el('div', 'nn-info');
+            var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
+            info.appendChild(el('b', null, t));
+            info.appendChild(el('div', null, fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
+                (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
+            if (p.Overview) { info.appendChild(el('div', 'nn-ov', p.Overview)); }
+            root.appendChild(info);
+        }
+
+        var foot = el('div', 'nn-foot');
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', 'Watch'], ['i', state.info ? 'Hide info' : 'Info'], ['Back', 'Close']]
+            .forEach(function (h) {
+                var s = el('span');
+                s.appendChild(el('b', null, h[0]));
+                s.appendChild(document.createTextNode(h[1]));
+                foot.appendChild(s);
+            });
+        root.appendChild(foot);
+    }
+
+    function cell(p, index, ch) {
+        var c = el('div', 'nn-cell' + (index === state.col ? ' nn-sel' : ''));
+        c.appendChild(el('div', 'nn-when', whenLabel(p)));
+        c.appendChild(el('div', 'nn-title', p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
+        var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
+        if (start <= now && end > start) {
+            var bar = el('div', 'nn-bar');
+            var fill = el('i');
+            fill.style.width = Math.min(100, (now - start) / (end - start) * 100) + '%';
+            bar.appendChild(fill);
+            c.appendChild(bar);
+        }
+        c.title = p.Name;
+        c.onclick = function () {
+            if (state.col === index) { watch(); } else { state.col = index; state.selectedTime = new Date(p.StartDate).getTime(); bumpHide(); render(); }
+        };
+        return c;
+    }
+
+    function selectColumnForTime(list) {
+        if (!list || !list.length) { state.col = 0; return; }
+        if (!state.selectedTime) { state.col = 0; return; }
+        var t = Math.max(state.selectedTime, Date.now());
+        for (var i = 0; i < list.length; i++) {
+            if (new Date(list[i].EndDate).getTime() > t) { state.col = i; return; }
+        }
+        state.col = list.length - 1;
+    }
+
+    function showChannelAt(index) {
+        if (!state.channels.length) { return; }
+        var n = state.channels.length;
+        state.browseIndex = ((index % n) + n) % n;
+        var ch = browsedChannel();
+        render();
+        loadPrograms(ch.Id).then(function (list) {
+            if (browsedChannel() !== ch) { return; }
+            selectColumnForTime(list);
+            render();
+        });
+        // warm the cache for neighbours so surfing feels instant
+        [1, -1].forEach(function (d) {
+            var nb = state.channels[(((state.browseIndex + d) % n) + n) % n];
+            if (nb) { loadPrograms(nb.Id); }
+        });
+    }
+
+    function indexOfChannel(id) {
+        for (var i = 0; i < state.channels.length; i++) {
+            if (state.channels[i].Id === id) { return i; }
+        }
+        return 0;
+    }
+
+    function open(channelId, withInfo) {
+        loadChannels().then(function () {
+            if (!state.channels.length) { return; }
+            state.visible = true;
+            state.info = !!withInfo;
+            state.selectedTime = null;
+            state.col = 0;
+            ensureDom();
+            root.classList.remove('nn-hidden');
+            showChannelAt(indexOfChannel(channelId || state.currentChannelId));
+            bumpHide();
+        }).catch(function () { /* no live tv access */ });
+    }
+
+    function hide() {
+        state.visible = false;
+        state.info = false;
+        clearTimeout(state.hideTimer);
+        if (root) { root.classList.add('nn-hidden'); }
+    }
+
+    function bumpHide() {
+        clearTimeout(state.hideTimer);
+        var secs = cfg.AutoHideSeconds;
+        if (secs > 0) {
+            state.hideTimer = setTimeout(hide, (state.info ? secs * 2 : secs) * 1000);
+        }
+    }
+
+    function moveChannel(delta) {
+        bumpHide();
+        showChannelAt(state.browseIndex + delta);
+    }
+
+    function moveTime(delta) {
+        var ch = browsedChannel();
+        var list = ch && (state.programs[ch.Id] || {}).list;
+        if (!list || !list.length) { return; }
+        state.col = Math.max(0, Math.min(list.length - 1, state.col + delta));
+        state.selectedTime = state.col === 0 ? null : new Date(list[state.col].StartDate).getTime();
+        bumpHide();
+        render();
+    }
+
+    function watch() {
+        var ch = browsedChannel();
+        if (!ch) { return; }
+        if (ch.Id === state.currentChannelId) { hide(); return; }
+        tune(ch);
+    }
+
+    function numberKey(e) {
+        var code = e.keyCode || e.which;
+        var digit = String(code >= 96 ? code - 96 : code - 48);
+        state.numberBuffer = (state.numberBuffer + digit).slice(-4);
+        if (!numberEl) {
+            numberEl = el('div');
+            numberEl.id = 'nn-number';
+            document.body.appendChild(numberEl);
+        }
+        numberEl.textContent = state.numberBuffer;
+        numberEl.style.display = '';
+        clearTimeout(state.numberTimer);
+        state.numberTimer = setTimeout(function () {
+            var wanted = state.numberBuffer;
+            state.numberBuffer = '';
+            numberEl.style.display = 'none';
+            loadChannels().then(function () {
+                var match = state.channels.filter(function (c) { return String(c.ChannelNumber) === wanted; })[0] ||
+                    state.channels.filter(function (c) { return parseFloat(c.ChannelNumber) === parseFloat(wanted); })[0];
+                if (match) { tune(match); } else { toast('No channel ' + wanted); }
+            });
+        }, 1500);
+    }
+
+    /* ---------- input ---------- */
+
+    function onKey(e) {
+        if (typingInField() || e.ctrlKey || e.altKey || e.metaKey) { return; }
+        var action = keyAction(e);
+        if (!action) { return; }
+
+        if (state.visible) {
+            if (!videoPlaying()) { hide(); return; }
+            switch (action) {
+                case 'up': case 'chUp': moveChannel(1); break;
+                case 'down': case 'chDown': moveChannel(-1); break;
+                case 'left': moveTime(-1); break;
+                case 'right': moveTime(1); break;
+                case 'ok': watch(); break;
+                case 'info': state.info = !state.info; bumpHide(); render(); break;
+                case 'back': hide(); break;
+                case 'digit': numberKey(e); break;
+                default: return;
+            }
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
+
+        if (!liveTvPlaying()) { return; }
+        switch (action) {
+            case 'chUp':
+            case 'chDown':
+                loadChannels().then(function () {
+                    var i = indexOfChannel(state.currentChannelId) + (action === 'chUp' ? 1 : -1);
+                    var n = state.channels.length;
+                    tune(state.channels[((i % n) + n) % n]);
+                });
+                break;
+            case 'up':
+            case 'down':
+                if (!cfg.ArrowKeysOpenBanner || osdOpen()) { return; }
+                open(state.currentChannelId);
+                break;
+            case 'info':
+                open(state.currentChannelId, true);
+                break;
+            case 'digit':
+                numberKey(e);
+                break;
+            default:
+                return;
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }
+
+    function onMouseMove() {
+        if (!cfg.ShowGuideButton || state.visible || !liveTvPlaying()) { return; }
+        if (!openBtn) {
+            openBtn = el('button', 'nn-faded', '\u2630  Now and Next');
+            openBtn.id = 'nn-open';
+            openBtn.onclick = function () { openBtn.classList.add('nn-faded'); open(state.currentChannelId); };
+            document.body.appendChild(openBtn);
+        }
+        openBtn.classList.remove('nn-faded');
+        clearTimeout(openBtnTimer);
+        openBtnTimer = setTimeout(function () { openBtn.classList.add('nn-faded'); }, 3000);
+    }
+
+    /* ---------- lifecycle ---------- */
+
+    function tick() {
+        if (videoPlaying()) {
+            refreshSession();
+            if (state.visible) { render(); }
+        } else {
+            if (state.visible) { hide(); }
+            state.currentChannelId = null;
+            if (openBtn) { openBtn.classList.add('nn-faded'); }
+        }
+    }
+
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('mousemove', onMouseMove, { passive: true });
+    document.addEventListener('touchstart', onMouseMove, { passive: true });
+    loadConfig();
+    setInterval(tick, 4000);
+})();

@@ -1,0 +1,57 @@
+# Now and Next for Jellyfin
+
+A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner shows the channel, what's on now (with how long ago it started and a progress bar) and the next programmes. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
+
+## Controls (while Live TV is playing)
+
+| Key | Banner closed | Banner open |
+|---|---|---|
+| Up / Down | Open the banner | Browse channels up / down |
+| Channel Up / Down, Page Up / Down | Change channel straight away | Browse channels |
+| Left / Right | (normal player behaviour) | Look back / ahead in time |
+| OK / Enter | (normal player behaviour) | Watch the channel you're browsing |
+| i / Info | Open with programme details | Show / hide programme details |
+| Number keys | Tune to that channel number | Tune to that channel number |
+| Back / Escape | (normal player behaviour) | Close the banner |
+
+Mouse and touch: move the mouse or tap the screen to show a "Now and Next" button. In the banner, click a programme to select it, click it again to watch, and use the arrows to change channel.
+
+If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
+
+## Install
+
+1. In Jellyfin go to **Dashboard > Plugins > Repositories** (on 10.11: Dashboard > Plugins > Manage Repositories) and add a repository:
+   - Name: `Now and Next`
+   - URL: `https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/manifest.json`
+2. Open **Catalog**, find **Now and Next** under Live TV and install it.
+3. Restart Jellyfin, then reload the web page (Ctrl+F5, or clear the cache in TV apps).
+
+Jellyfin picks the right build for your server: `1.0.0.12` for Jellyfin 12.x, `1.0.0.11` for 10.11.x.
+
+Settings are under Dashboard > Plugins > Now and Next.
+
+### Manual install
+
+Download the zip for your server from `dist/`, stop Jellyfin, unzip it into a new folder inside the server's `plugins` folder (Linux `/var/lib/jellyfin/plugins/`, Docker `/config/plugins/`, Windows `C:\ProgramData\Jellyfin\Server\plugins\`) and start Jellyfin.
+
+### If the banner doesn't appear
+
+The plugin adds one `<script>` tag to the web client's `index.html` at startup. If that folder is read-only (some Docker images), the server log shows "Now and Next: could not write". In that case install the **JavaScript Injector** plugin and add this script:
+
+```js
+const s = document.createElement('script');
+s.src = '../NowNext/client.js';
+document.body.appendChild(s);
+```
+
+## Which apps it works in
+
+It works in any app that uses the Jellyfin web client: browsers, Jellyfin Media Player / Desktop, the Android phone app, and the LG webOS and Samsung Tizen TV apps. It does not work in apps with their own native interface, such as the Android TV / Fire TV app, Swiftfin (iOS / Apple TV), Kodi or Infuse.
+
+## Build from source
+
+```
+dotnet build Jellyfin.Plugin.NowNext -c Release
+```
+
+Targets Jellyfin 12 (.NET 10) by default. For 10.11 add `-p:JellyfinVersion=10.11.0` (builds for .NET 9).

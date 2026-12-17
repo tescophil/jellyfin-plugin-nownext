@@ -1,0 +1,28 @@
+[
+  {
+    "guid": "a475b6eb-6238-46b0-8858-fd59852fed09",
+    "name": "Now and Next",
+    "description": "Adds a now and next mini guide banner for channel surfing while watching Live TV: browse channels and upcoming programmes without leaving what you're watching.",
+    "overview": "Channel surfing mini guide for Live TV",
+    "owner": "tescophil",
+    "category": "Live TV",
+    "versions": [
+      {
+        "version": "1.0.0.12",
+        "changelog": "First release.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.0.0.12.zip",
+        "checksum": "974883f2945541e3aa834f554f26c424",
+        "timestamp": "2026-12-17T05:00:00Z"
+      },
+      {
+        "version": "1.0.0.11",
+        "changelog": "First release.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.0.0.11.zip",
+        "checksum": "efddedac3f51a2d1aebfa6d7c0b890d9",
+        "timestamp": "2026-12-17T05:00:00Z"
+      }
+    ]
+  }
+]

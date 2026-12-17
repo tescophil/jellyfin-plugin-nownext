@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Now and Next</title>
+</head>
+<body>
+    <div id="NowNextConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2>Now and Next</h2>
+                <p>While watching Live TV, press Up, Down, Channel Up/Down or <b>i</b> to open the mini guide. Use Up and Down to browse channels, Left and Right to look ahead in time, OK/Enter to watch, and Back/Escape to close. Number keys tune straight to a channel.</p>
+                <form id="NowNextConfigForm">
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="AutoHideSeconds" min="0" max="120" label="Hide the banner after this many seconds (0 = never)" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label><input is="emby-checkbox" type="checkbox" id="ShowOnChannelChange" /><span>Show the banner when the channel changes</span></label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label><input is="emby-checkbox" type="checkbox" id="ArrowKeysOpenBanner" /><span>Up and Down arrows open the banner while Live TV is playing</span></label>
+                    </div>
+                    <div class="checkboxContainer">
+                        <label><input is="emby-checkbox" type="checkbox" id="ShowGuideButton" /><span>Show an on-screen guide button for mouse and touch</span></label>
+                    </div>
+                    <p>Changes apply the next time a client reloads the page.</p>
+                    <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var pluginId = 'a475b6eb-6238-46b0-8858-fd59852fed09';
+                var page = document.querySelector('#NowNextConfigPage');
+                page.addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                        page.querySelector('#AutoHideSeconds').value = c.AutoHideSeconds;
+                        page.querySelector('#ShowOnChannelChange').checked = c.ShowOnChannelChange;
+                        page.querySelector('#ArrowKeysOpenBanner').checked = c.ArrowKeysOpenBanner;
+                        page.querySelector('#ShowGuideButton').checked = c.ShowGuideButton;
+                        Dashboard.hideLoadingMsg();
+                    });
+                });
+                page.querySelector('#NowNextConfigForm').addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                        c.AutoHideSeconds = parseInt(page.querySelector('#AutoHideSeconds').value, 10) || 0;
+                        c.ShowOnChannelChange = page.querySelector('#ShowOnChannelChange').checked;
+                        c.ArrowKeysOpenBanner = page.querySelector('#ArrowKeysOpenBanner').checked;
+                        c.ShowGuideButton = page.querySelector('#ShowGuideButton').checked;
+                        ApiClient.updatePluginConfiguration(pluginId, c).then(Dashboard.processPluginConfigurationUpdateResult);
+                    });
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>
