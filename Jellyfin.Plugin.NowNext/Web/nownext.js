@@ -365,7 +365,7 @@
         '.nn-arrows{display:-webkit-flex;display:flex;line-height:1}' +
         '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:.15em .3em;opacity:.8}' +
         '.nn-btn:hover{opacity:1}' +
-        '.nn-grid{display:-webkit-flex;display:flex;padding:.5em .9em;min-height:4.2em}' +
+        '.nn-grid{display:-webkit-flex;display:flex;padding:.5em .4em;min-height:4.2em}' +
         '.nn-cell{cursor:pointer;min-width:0;-webkit-flex:0 0 33.333%;flex:0 0 33.333%;padding-right:.35em}' +
         '.nn-cell:last-child{padding-right:0}' +
         '.nn-msg{-webkit-flex:1 1 auto;flex:1 1 auto;opacity:.8;padding-top:1.2em}' +
@@ -392,7 +392,11 @@
         '.nn-heart{opacity:1;padding:0 .1em;line-height:0}.nn-heart svg{width:1.25em;height:1.25em;display:block}' +
         '.nn-h-red{fill:#e53935;stroke:#ff8a80;stroke-width:.6}' +
         '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
-        '.nn-foot span b.nn-key{display:inline-block;min-width:1.3em;text-align:center;border-radius:3px;color:#fff;padding:0 .25em;margin-right:.35em}' +
+        '.nn-foot span b.nn-key{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:3px;margin-right:.4em}' +
+        '.nn-foot .nn-click{cursor:pointer}' +
+        '.nn-cells{display:-webkit-flex;display:flex;-webkit-flex:1 1 0;flex:1 1 0;min-width:0}' +
+        '.nn-tarrow{-webkit-align-self:flex-start;align-self:flex-start;margin:1.2em .15em 0;padding:0 .35em;line-height:2em;font-size:1em;opacity:.9}' +
+        '.nn-tarrow.nn-off{visibility:hidden}' +
         '.nn-k-red{background:#d32f2f}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
     var root, numberEl;
@@ -489,9 +493,13 @@
         } else {
             state.col = Math.min(state.col, list.length - 1);
             var first = Math.max(0, Math.min(state.col - 1, list.length - 3));
+            var cells = el('div', 'nn-cells');
             for (var i = first; i < Math.min(first + 3, list.length); i++) {
-                grid.appendChild(cell(list[i], i, ch));
+                cells.appendChild(cell(list[i], i, ch));
             }
+            grid.appendChild(timeArrow('\u25C0', 'Earlier', -1, state.col > 0));
+            grid.appendChild(cells);
+            grid.appendChild(timeArrow('\u25B6', 'Later', 1, state.col < list.length - 1));
         }
         root.appendChild(grid);
 
@@ -509,15 +517,25 @@
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
         [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
-            ['F', isFavourite(ch) ? 'Unfavourite' : 'Favourite', 'nn-k-red'], ['N', 'Next fav', 'nn-k-yellow'], ['P', 'Prev fav', 'nn-k-blue'],
+            ['', isFavourite(ch) ? 'Unfavourite' : 'Favourite', 'nn-k-red', toggleFavourite],
+            ['', 'Next fav', 'nn-k-yellow', function () { jumpFavourite(1); }],
+            ['', 'Prev fav', 'nn-k-blue', function () { jumpFavourite(-1); }],
             ['Back', 'Close']]
             .forEach(function (h) {
-                var s = el('span');
+                var s = el('span', h[3] ? 'nn-click' : null);
+                if (h[3]) { s.onclick = h[3]; }
                 s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
                 s.appendChild(document.createTextNode(h[1]));
                 foot.appendChild(s);
             });
         root.appendChild(foot);
+    }
+
+    function timeArrow(symbol, label, delta, needed) {
+        var b = el('button', 'nn-btn nn-tarrow' + (needed ? '' : ' nn-off'), symbol);
+        b.title = label;
+        b.onclick = function () { moveTime(delta); };
+        return b;
     }
 
     var HEART = 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
@@ -542,6 +560,42 @@
         return b;
     }
 
+    function squash(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+    // Channel names to look for at the start of a programme name: the full name, then the
+    // name without its leading words ("Pluto TV Space" -> "TV Space" -> "Space").
+    function channelNameForms(ch) {
+        var words = (ch.Name || '').split(/\s+/).filter(Boolean), forms = [];
+        for (var i = 0; i < words.length; i++) {
+            var f = squash(words.slice(i).join(''));
+            if (f.length >= 4) { forms.push(f); }
+        }
+        return forms;
+    }
+
+    // "Monkey: The Journey" on the Monkey channel -> "The Journey". Punctuation and spaces are
+    // ignored when comparing, so "Mission: Impossible - The Train" on "Mission Impossible" works too.
+    function shortName(name, ch) {
+        if (!name || !ch) { return name; }
+        var forms = channelNameForms(ch);
+        for (var f = 0; f < forms.length; f++) {
+            var want = forms[f], n = 0, i = 0;
+            for (; i < name.length && n < want.length; i++) {
+                var c = name.charAt(i).toLowerCase();
+                if (/[a-z0-9]/.test(c)) {
+                    if (c !== want.charAt(n)) { break; }
+                    n++;
+                }
+            }
+            if (n < want.length) { continue; }
+            var rest = name.slice(i);
+            // Only strip when the channel name is followed by a separator, not mid-word ("Monkeys").
+            var m = rest.match(/^\s*[:\-\u2013\u2014|\/]+\s*(\S.*)$/);
+            if (m) { return m[1]; }
+        }
+        return name;
+    }
+
     function cell(p, index, ch) {
         var c = el('div', 'nn-cell' + (index === state.col ? ' nn-sel' : ''));
         c.appendChild(el('div', 'nn-when', whenLabel(p)));
@@ -553,7 +607,7 @@
             title.appendChild(dot);
             if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
         }
-        title.appendChild(document.createTextNode(p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
+        title.appendChild(document.createTextNode(shortName(p.Name, ch) + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '')));
         c.appendChild(title);
         var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
         if (start <= now && end > start) {

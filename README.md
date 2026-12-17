@@ -8,7 +8,8 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 - **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the programmes coming up, all in one row.
 - **Compact header** with side-by-side arrows, so the banner covers as little of the picture as possible.
-- **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing.
+- **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing. Arrows at the ends of the programme row do the same with a mouse or touch (the left one only shows when you can go back).
+- **Shorter programme names:** if a programme name starts with the channel name, it's left out. On a "Monkey" channel, "Monkey: The Journey" shows as "The Journey". Small differences in spacing and punctuation are allowed, so "Mission: Impossible" episodes on a "Mission Impossible" channel are shortened too.
 - **Channel Up / Down** (Page Up / Down on a keyboard) change channel straight away, whether the banner is open or closed.
 - **Number keys** tune straight to a channel number.
 - **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
@@ -57,7 +58,7 @@ LG Magic Remote: if the pointer is showing, OK arrives as a click. While the ban
 
 Phones, tablets and mouse: tap the screen (or move the mouse) to show the player controls, then press the **TV icon** next to Settings to open the guide. In the banner, tap a programme to select it, tap it again to watch, and use the arrows to change channel. Tap outside the banner to close it.
 
-The F, N and P keyboard shortcuts only work while the banner is open, so F still switches the player to full screen. The coloured remote buttons work either way. With a mouse or touch, click the heart to mark or unmark a favourite.
+The F, N and P keyboard shortcuts only work while the banner is open, so F still switches the player to full screen. The coloured remote buttons work either way. With a mouse or touch, click the heart or the red, yellow and blue keys in the bottom row, and the arrows at the ends of the programme row to look back and ahead.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
 
