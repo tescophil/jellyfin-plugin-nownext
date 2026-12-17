@@ -14,7 +14,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ![Browsing another channel](images/tv-browse.jpg)
 
-**Record from the banner.** Press OK on a future programme to record it, again to record the series.
+**Record from the banner.** Press OK on a future programme to record it (red dot), again to record the series.
 
 ![Series recording scheduled](images/tv-record.jpg)
 
@@ -22,11 +22,9 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ![Programme details](images/tv-info.jpg)
 
-**On phones and tablets,** tap the screen and press the TV icon next to Settings.
+**With a mouse or on a phone,** show the player controls and press the TV icon next to Settings.
 
-![Guide button in the player controls](images/phone-controls.jpg)
-
-![Banner on a phone](images/phone-banner.jpg)
+![Guide button in the player controls](images/player-controls.jpg)
 
 ## Controls (while Live TV is playing)
 
