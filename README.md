@@ -46,7 +46,7 @@ If the player's own on-screen controls are showing, Up and Down go to them inste
 
 ### OK button
 
-The yellow label at the top of the banner always says what OK will do next.
+The bottom row of the banner always says what OK will do next.
 
 - **Programme you're watching:** OK shows its details, OK again hides them.
 - **Programme on now on another channel:** OK switches to that channel.

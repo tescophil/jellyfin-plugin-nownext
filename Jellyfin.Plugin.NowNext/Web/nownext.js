@@ -257,15 +257,14 @@
         '@media (max-width:900px) and (orientation:portrait){#nn-banner{font-size:3.3vw;bottom:18vh}}' +
         '@media (max-height:500px) and (orientation:landscape){#nn-banner{font-size:2.1vw;bottom:4vh}}' +
         '#nn-banner.nn-hidden{display:none}' +
-        '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.55em .9em;background:rgba(255,255,255,.06)}' +
+        '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.25em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
-        '.nn-logo{height:2em;max-width:5em;object-fit:contain}' +
+        '.nn-logo{height:1.5em;max-width:4em;object-fit:contain}' +
         '.nn-num{font-weight:700;opacity:.9}' +
         '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.nn-tag{font-size:.75em;padding:.15em .5em;border-radius:4px;background:#e0a800;color:#000;font-weight:700}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
-        '.nn-arrows{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;line-height:1}' +
-        '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:0 .3em;opacity:.8}' +
+        '.nn-arrows{display:-webkit-flex;display:flex;line-height:1}' +
+        '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:.15em .3em;opacity:.8}' +
         '.nn-btn:hover{opacity:1}' +
         '.nn-grid{display:-webkit-flex;display:flex;padding:.5em .9em;min-height:4.2em}' +
         '.nn-cell{cursor:pointer;min-width:0;-webkit-flex:0 0 33.333%;flex:0 0 33.333%;padding-right:.35em}' +
@@ -367,8 +366,6 @@
         }
         if (ch.ChannelNumber) { head.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
         head.appendChild(el('span', 'nn-name', ch.Name));
-        var selNow = list && list[Math.min(state.col, list.length - 1)];
-        head.appendChild(el('span', 'nn-tag', okTag(okHint(ch, selNow))));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
         close.title = 'Close';
@@ -553,18 +550,6 @@
         }
         if (ch && ch.Id === state.currentChannelId) { return state.info ? 'Hide info' : 'Info'; }
         return 'Watch';
-    }
-
-    function okTag(hint) {
-        return {
-            'Watch': 'OK to watch',
-            'Info': 'OK for info',
-            'Hide info': 'OK to hide info',
-            'Record': 'OK to record',
-            'Record series': 'OK to record series',
-            'Cancel series': 'OK to cancel series recording',
-            'Cancel recording': 'OK to cancel recording'
-        }[hint] || ('OK: ' + hint);
     }
 
     function reloadProgram(channelId, programId) {

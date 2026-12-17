@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.8.0.12",
+        "changelog": "Cleaner, more compact banner: slimmer top bar, channel arrows side by side, and no OK label in the top bar (the bottom row already shows it).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.8.0.12.zip",
+        "checksum": "8999ac475df6b6efbf9e523657f6c996",
+        "timestamp": "2026-12-17T12:15:00Z"
+      },
+      {
+        "version": "1.8.0.11",
+        "changelog": "Cleaner, more compact banner: slimmer top bar, channel arrows side by side, and no OK label in the top bar (the bottom row already shows it).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.8.0.11.zip",
+        "checksum": "7765842acceec6ac0c48652df0aaf2d1",
+        "timestamp": "2026-12-17T12:15:00Z"
+      },
+      {
         "version": "1.7.0.12",
         "changelog": "OK now shows programme details first (for remotes without an i button), then steps through the recording options, then hides the details. The yellow label shows what OK will do.",
         "targetAbi": "12.0.0.0",
