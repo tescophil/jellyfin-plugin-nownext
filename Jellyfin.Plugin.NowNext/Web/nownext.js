@@ -518,7 +518,7 @@
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
         [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
-            ['', isFavourite(ch) ? 'Unfavourite' : 'Favourite', 'nn-k-red', toggleFavourite],
+            ['', 'Favourite', 'nn-k-red', toggleFavourite],
             ['', 'Next fav', 'nn-k-yellow', function () { jumpFavourite(1); }],
             ['', 'Prev fav', 'nn-k-blue', function () { jumpFavourite(-1); }],
             ['Back', 'Close']]

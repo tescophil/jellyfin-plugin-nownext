@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.19.0.12",
+        "changelog": "The red key label always reads Favourite.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.19.0.12.zip",
+        "checksum": "eebbbb81c5a94812850e1f1d95618dcb",
+        "timestamp": "2026-12-17T22:30:00Z"
+      },
+      {
+        "version": "1.19.0.11",
+        "changelog": "The red key label always reads Favourite.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.19.0.11.zip",
+        "checksum": "249376169fc965af19cd525eb6f93acf",
+        "timestamp": "2026-12-17T22:30:00Z"
+      },
+      {
         "version": "1.18.0.12",
         "changelog": "The programme on now takes half the guide row, followed by the next two.",
         "targetAbi": "12.0.0.0",
