@@ -23,21 +23,25 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ## Screenshots
 
-**What's on now and next.** Press Up or Down while watching Live TV. The red heart shows this channel is a favourite, and the bottom row shows what OK and the coloured buttons will do.
+**What's on now and next.** Press Up or Down while watching Live TV. The programme on now takes half the row, and the bottom row shows what OK and the coloured buttons will do.
 
-![Now and next banner](images/tv-now-next-v3.jpg)
+![Now and next banner](images/tv-now-next-v4.jpg)
 
-**Programme details.** Press OK on the programme you're watching to show its details, and OK again to hide them.
+**Programme details.** Press OK on the programme you're watching to show its details, and OK again to hide them. The red heart shows this channel is a favourite.
 
-![Programme details](images/tv-info-v3.jpg)
+![Programme details](images/tv-info-v4.jpg)
 
 **Record from the banner.** On a programme that hasn't started, each OK steps through details, record (red dot), record series, cancel series and cancel.
 
-![Recording scheduled](images/tv-record-v3.jpg)
+![Recording scheduled](images/tv-record-v4.jpg)
+
+**Changing channel.** The new channel's logo shows straight away while its stream loads, instead of a black screen or the old channel's logo.
+
+![Channel logo while the stream loads](images/tv-loading-v4.jpg)
 
 **With a mouse or on a phone,** show the player controls and press the TV icon next to Settings.
 
-![Guide button in the player controls](images/player-controls-v3.jpg)
+![Guide button in the player controls](images/player-controls-v4.jpg)
 
 ## Controls (while Live TV is playing)
 
