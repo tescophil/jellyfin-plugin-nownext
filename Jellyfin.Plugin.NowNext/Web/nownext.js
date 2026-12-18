@@ -160,7 +160,7 @@
             // button doesn't vanish.
             state.currentChannelId = id || localChannelId() || (item ? null : state.currentChannelId);
             if (changed && cfg.ShowOnChannelChange) {
-                loadChannels().then(function () { open(id); });
+                loadChannels().then(function () { open(id, false, true); });
             }
             return s;
         }).catch(function () { return null; });
@@ -220,7 +220,7 @@
             try {
                 clearOldPoster();
                 pm.play({ ids: [channel.Id], serverId: serverId() });
-                open(channel.Id);
+                open(channel.Id, false, true);
                 return;
             } catch (err) {
                 console.warn('NowNext: direct play failed, asking the server instead', err);
@@ -302,7 +302,7 @@
             state.session = s;
             return request('POST', '/Sessions/' + s.Id + '/Playing', { playCommand: 'PlayNow', itemIds: channel.Id });
         }).then(function () {
-            open(channel.Id);
+            open(channel.Id, false, true);
         }).catch(function () {
             toast('Could not change channel');
         });
@@ -749,7 +749,26 @@
         return 0;
     }
 
-    function open(channelId, withInfo) {
+    // The format (banner or half-screen guide) stays as the user last chose it, on this device.
+    function preferGuide() {
+        try { return window.localStorage.getItem('nownext.format') === 'guide'; } catch (e) { return false; }
+    }
+
+    function setPreferGuide(on) {
+        try { window.localStorage.setItem('nownext.format', on ? 'guide' : 'banner'); } catch (e) { /* ignore */ }
+    }
+
+    // auto: opened by a channel change rather than a key press, so it hides itself again.
+    function open(channelId, withInfo, auto) {
+        if (preferGuide()) {
+            return openGuide(channelId, auto).then(function () {
+                if (withInfo && state.guide) { state.info = true; render(); }
+            });
+        }
+        return openBanner(channelId, withInfo);
+    }
+
+    function openBanner(channelId, withInfo) {
         return loadChannels().then(function () {
             if (!state.channels.length) { return; }
             state.visible = true;
@@ -777,7 +796,7 @@
     function bumpHide() {
         clearTimeout(state.hideTimer);
         var secs = cfg.AutoHideSeconds;
-        if (secs > 0 && !state.guide) {
+        if (secs > 0 && (!state.guide || state.guideAuto)) {
             state.hideTimer = setTimeout(hide, (state.info ? secs * 2 : secs) * 1000);
         }
     }
@@ -838,18 +857,21 @@
     // Blue button / G: switch between the banner and the half-screen guide, keeping the channel.
     function toggleGuide() {
         var ch = browsedChannel();
-        if (state.guide) { open(ch && ch.Id); } else { openGuide(ch && ch.Id); }
+        setPreferGuide(!state.guide);
+        if (state.guide) { openBanner(ch && ch.Id); } else { openGuide(ch && ch.Id); }
     }
 
-    function openGuide(channelId) {
+    function openGuide(channelId, auto) {
         return loadChannels().then(function () {
             if (!state.channels.length) { return; }
             state.visible = true;
             state.guide = true;
+            state.guideAuto = !!auto;
             state.info = false;
             state.selectedTime = null;
             state.col = 0;
             clearTimeout(state.hideTimer);
+            if (auto) { bumpHide(); }
             ensureDom();
             var wasBanner = !root.classList.contains('nn-hidden');
             morph(wasBanner, function () {
@@ -1220,6 +1242,7 @@
 
         if (state.visible) {
             if (!videoPlaying()) { hide(); return; }
+            if (state.guide && state.guideAuto) { state.guideAuto = false; clearTimeout(state.hideTimer); }
             switch (action) {
                 case 'up': moveChannel(state.guide ? -1 : 1); break;
                 case 'down': moveChannel(state.guide ? 1 : -1); break;
@@ -1246,6 +1269,7 @@
         if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
         switch (action) {
             case 'guide':
+                setPreferGuide(true);
                 openGuide(state.currentChannelId);
                 break;
             case 'fav':
