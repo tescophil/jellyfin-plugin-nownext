@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.25.0.12",
+        "changelog": "Channel name followed by extra words before a colon is now removed (\"Married to Medicine Los Angeles: ...\" shows as \"Los Angeles: ...\"). All-capitals titles are shown with a capital at the start of each word.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.25.0.12.zip",
+        "checksum": "865f4804c96d3cb13346d8e206df1379",
+        "timestamp": "2026-12-18T08:45:00Z"
+      },
+      {
+        "version": "1.25.0.11",
+        "changelog": "Channel name followed by extra words before a colon is now removed (\"Married to Medicine Los Angeles: ...\" shows as \"Los Angeles: ...\"). All-capitals titles are shown with a capital at the start of each word.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.25.0.11.zip",
+        "checksum": "7b9a2e0164e271ca5a1210c346027bb0",
+        "timestamp": "2026-12-18T08:45:00Z"
+      },
+      {
         "version": "1.24.0.12",
         "changelog": "Rewritten programme name shortening: works for short channel names like JAG, and a repeated episode title is shown once.",
         "targetAbi": "12.0.0.0",

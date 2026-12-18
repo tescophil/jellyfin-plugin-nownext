@@ -507,7 +507,7 @@
         if (state.info && list && list[state.col]) {
             var p = list[state.col];
             var info = el('div', 'nn-info');
-            var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
+            var t = fixCaps(p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : ''));
             info.appendChild(el('b', null, t));
             info.appendChild(el('div', null, fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
                 (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
@@ -613,6 +613,9 @@
             // Season / episode tag straight after the name: "Most Haunted S16-23: ..." -> "S16-23: ...".
             var se = rest.match(SEASON_TAG);
             if (se) { return se[1]; }
+            // Extra words then a colon: "Married to Medicine Los Angeles: ..." -> "Los Angeles: ...".
+            var sub = rest.match(/^\s+([^:\s][^:]*:\s+\S.*)$/);
+            if (sub) { return sub[1]; }
         }
         return null;
     }
@@ -633,7 +636,17 @@
         parts.forEach(function (part) {
             if (!out.length || squash(out[out.length - 1]) !== squash(part)) { out.push(part); }
         });
-        return out.join(': ') || name;
+        return fixCaps(out.join(': ') || name);
+    }
+
+    // "MANS BEST FRIEND" -> "Mans Best Friend". Only parts written entirely in capitals with more
+    // than one word are changed, so short names like "JAG" or "NCIS" and tags like "S16-23" stay.
+    function fixCaps(text) {
+        return (text || '').split(/(\s*:\s+)/).map(function (part) {
+            var letters = part.replace(/[^A-Za-z]/g, '');
+            if (letters.length < 2 || letters !== letters.toUpperCase() || !/[A-Za-z]\S*\s+\S*[A-Za-z]/.test(part)) { return part; }
+            return part.toLowerCase().replace(/(^|[\s\-\/(\[&])([a-z])/g, function (m, pre, ch) { return pre + ch.toUpperCase(); });
+        }).join('');
     }
 
     function cell(p, index, ch) {
