@@ -23,6 +23,10 @@
                     <div class="checkboxContainer">
                         <label><input is="emby-checkbox" type="checkbox" id="ShowGuideButton" /><span>Add a guide button to the player controls (for mouse and touch)</span></label>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="SimplifyProgrammeNames" /><span>Simplify programme names</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Makes programme names in the guide shorter and easier to read. The channel name is left off the start (on the JAG channel, "JAG: The Mission" shows as "The Mission"), an episode title that repeats is shown once, and titles written in all capitals get a capital at the start of each word. Season and episode numbers are kept. Turn this off to show names exactly as they are in the TV guide data.</div>
+                    </div>
                     <p>Changes apply the next time a client reloads the page.</p>
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
                 </form>
@@ -39,6 +43,7 @@
                         page.querySelector('#ShowOnChannelChange').checked = c.ShowOnChannelChange;
                         page.querySelector('#ArrowKeysOpenBanner').checked = c.ArrowKeysOpenBanner;
                         page.querySelector('#ShowGuideButton').checked = c.ShowGuideButton;
+                        page.querySelector('#SimplifyProgrammeNames').checked = c.SimplifyProgrammeNames !== false;
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -50,6 +55,7 @@
                         c.ShowOnChannelChange = page.querySelector('#ShowOnChannelChange').checked;
                         c.ArrowKeysOpenBanner = page.querySelector('#ArrowKeysOpenBanner').checked;
                         c.ShowGuideButton = page.querySelector('#ShowGuideButton').checked;
+                        c.SimplifyProgrammeNames = page.querySelector('#SimplifyProgrammeNames').checked;
                         ApiClient.updatePluginConfiguration(pluginId, c).then(Dashboard.processPluginConfigurationUpdateResult);
                     });
                     return false;

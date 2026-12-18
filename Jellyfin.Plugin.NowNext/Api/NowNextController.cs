@@ -35,7 +35,8 @@ public class NowNextController : ControllerBase
             AutoHideSeconds = c?.AutoHideSeconds ?? 8,
             ShowOnChannelChange = c?.ShowOnChannelChange ?? true,
             ArrowKeysOpenBanner = c?.ArrowKeysOpenBanner ?? true,
-            ShowGuideButton = c?.ShowGuideButton ?? true
+            ShowGuideButton = c?.ShowGuideButton ?? true,
+            SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true
         });
     }
 }

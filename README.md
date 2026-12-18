@@ -9,7 +9,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the programmes coming up, all in one row.
 - **Compact header** with side-by-side arrows, so the banner covers as little of the picture as possible.
 - **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing. Arrows at the ends of the programme row do the same with a mouse or touch (each arrow only shows when there is more to see that way).
-- **Shorter programme names:** the channel name is left off the start of programme names, and a repeated episode title is shown once. On JAG, "JAG: The Mission: The Mission" shows as "The Mission". Spaces, punctuation, a leading "The" ("The Six Million Dollar Man" on "Six Million Dollar Man") and extra words in the channel name don't stop the match ("Mission: Impossible" episodes on "Mission Impossible VIDDA"), and season and episode numbers are kept ("Most Haunted S16-23: ..." shows as "S16-23: ..."). Titles in all capitals are shown with a capital at the start of each word ("MANS BEST FRIEND" shows as "Mans Best Friend"), while short names like "JAG" stay as they are.
+- **Simplified programme names** (can be turned off in the settings): the channel name is left off the start of programme names, and a repeated episode title is shown once. On JAG, "JAG: The Mission: The Mission" shows as "The Mission". Spaces, punctuation, a leading "The" ("The Six Million Dollar Man" on "Six Million Dollar Man") and extra words in the channel name don't stop the match ("Mission: Impossible" episodes on "Mission Impossible VIDDA"), and season and episode numbers are kept ("Most Haunted S16-23: ..." shows as "S16-23: ..."). Titles in all capitals are shown with a capital at the start of each word ("MANS BEST FRIEND" shows as "Mans Best Friend"), while short names like "JAG" stay as they are.
 - **Channel Up / Down** (Page Up / Down on a keyboard) change channel straight away, whether the banner is open or closed.
 - **Number keys** tune straight to a channel number.
 - **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
@@ -18,7 +18,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
 - **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
-- **Settings page** in the dashboard: auto-hide time, show on channel change, open with the arrow keys, and the guide button.
+- **Settings page** in the dashboard: auto-hide time, show on channel change, open with the arrow keys, the guide button, and simplify programme names.
 - **Easy install and updates** through Jellyfin's plugin repository, for Jellyfin 12 and 10.11.
 
 ## Screenshots

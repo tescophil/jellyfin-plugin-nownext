@@ -15,4 +15,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Add a "Now and Next" button to the player controls.</summary>
     public bool ShowGuideButton { get; set; } = true;
+
+    /// <summary>Shorten programme names in the guide (drop the channel name, repeats and all capitals).</summary>
+    public bool SimplifyProgrammeNames { get; set; } = true;
 }

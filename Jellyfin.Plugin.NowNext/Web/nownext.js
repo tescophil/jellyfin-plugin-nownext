@@ -4,7 +4,7 @@
     if (window.__nowNextLoaded) { return; }
     window.__nowNextLoaded = true;
 
-    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true };
+    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true };
 
     var state = {
         channels: [],
@@ -507,7 +507,8 @@
         if (state.info && list && list[state.col]) {
             var p = list[state.col];
             var info = el('div', 'nn-info');
-            var t = fixCaps(p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : ''));
+            var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
+            if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
             info.appendChild(el('b', null, t));
             info.appendChild(el('div', null, fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
                 (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
@@ -627,6 +628,7 @@
     }
 
     function guideTitle(p, ch) {
+        if (cfg.SimplifyProgrammeNames === false) { return (p.Name || '') + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : ''); }
         var name = p.Name || '';
         var text = name;
         if (p.EpisodeTitle && squash(p.EpisodeTitle) !== squash(name)) { text += ': ' + p.EpisodeTitle; }
