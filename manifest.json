@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.28.0.12",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.12.zip",
+        "checksum": "1ec993653b7914622d841d2482e66885",
+        "timestamp": "2026-12-18T09:40:00Z"
+      },
+      {
+        "version": "1.28.0.11",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.11.zip",
+        "checksum": "85cf7ef23630b01488b28d34b795dc2c",
+        "timestamp": "2026-12-18T09:40:00Z"
+      },
+      {
         "version": "1.27.0.12",
         "changelog": "New setting: Simplify programme names (on by default). Turn it off to show names exactly as they are in the guide data.",
         "targetAbi": "12.0.0.0",

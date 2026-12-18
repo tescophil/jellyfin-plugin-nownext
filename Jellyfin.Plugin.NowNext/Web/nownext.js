@@ -573,7 +573,13 @@
      * If nothing would be left, the original name is shown.
      */
 
-    function squash(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+    // Accents are ignored too: "Pokemon" matches the "Pokémon" channel.
+    function fold(s) {
+        s = s || '';
+        return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s;
+    }
+
+    function squash(s) { return fold(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
     // The full channel name (any length, so "JAG" counts), then runs of its words with words
     // dropped from either end, longest first. Shorter runs need 4+ letters so "TV" never matches.
@@ -604,7 +610,7 @@
         for (var f = 0; f < forms.length; f++) {
             var want = forms[f], n = 0, i = 0;
             for (; i < text.length && n < want.length; i++) {
-                var c = text.charAt(i).toLowerCase();
+                var c = fold(text.charAt(i)).toLowerCase();
                 if (/[a-z0-9]/.test(c)) {
                     if (c !== want.charAt(n)) { break; }
                     n++;
