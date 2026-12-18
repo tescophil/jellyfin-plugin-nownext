@@ -22,7 +22,8 @@
         programs: {},
         seriesDeclined: {},
         cycleDone: {},
-        recordBusy: false
+        recordBusy: false,
+        guide: false
     };
 
     var KEY = {
@@ -31,14 +32,14 @@
         ok: [13],
         info: [73, 457],
         back: [27, 8, 461, 10009],
-        fav: [403], nextFav: [405], prevFav: [406]
+        fav: [403], nextFav: [404], prevFav: [405], guide: [406]
     };
     var KEY_NAMES = {
         ChannelUp: 'chUp', ChannelDown: 'chDown', PageUp: 'chUp', PageDown: 'chDown',
         ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
         Enter: 'ok', Info: 'info', i: 'info', I: 'info',
         Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back',
-        ColorF0Red: 'fav', ColorF2Yellow: 'nextFav', ColorF3Blue: 'prevFav',
+        ColorF0Red: 'fav', ColorF1Green: 'nextFav', ColorF2Yellow: 'prevFav', ColorF3Blue: 'guide', g: 'guide', G: 'guide',
         f: 'fav', F: 'fav', n: 'nextFav', N: 'nextFav', p: 'prevFav', P: 'prevFav'
     };
     // Letter shortcuts only work while the banner is open, so F still means fullscreen in the player.
@@ -356,6 +357,7 @@
         '@media (max-width:900px) and (orientation:portrait){#nn-banner{font-size:3.3vw;bottom:18vh}}' +
         '@media (max-height:500px) and (orientation:landscape){#nn-banner{font-size:2.1vw;bottom:4vh}}' +
         '#nn-banner.nn-hidden{display:none}' +
+        '#nn-banner.nn-morph{-webkit-transition:width .28s ease,height .28s ease;transition:width .28s ease,height .28s ease}' +
         '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.25em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
         '.nn-logo{height:1.5em;max-width:4em;object-fit:contain}' +
@@ -372,14 +374,14 @@
         '.nn-msg{-webkit-flex:1 1 auto;flex:1 1 auto;opacity:.8;padding-top:1.2em}' +
         '.nn-when{font-size:.8em;opacity:.8;margin-bottom:.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-title{padding:.35em .55em;border-radius:4px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.nn-cell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
+        '.nn-cell.nn-sel .nn-title,.nn-gcell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
         '.nn-bar{height:3px;background:rgba(255,255,255,.2);margin-top:.3em;border-radius:2px;overflow:hidden}' +
         '.nn-nobar{visibility:hidden}.nn-bar>i{display:block;height:100%;background:#f5c518}' +
         '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
         '.nn-info b{display:block;font-size:1.05em;margin-bottom:.2em}' +
         '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
         '.nn-foot{padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}' +
-        '.nn-foot{display:-webkit-flex;display:flex}.nn-foot span{margin-right:1.6em;-webkit-flex:0 0 auto;flex:0 0 auto}.nn-foot span:last-child{margin-right:0}.nn-foot span.nn-click:nth-last-child(3){margin-left:auto}' +
+        '.nn-foot{display:-webkit-flex;display:flex}.nn-foot span{margin-right:1.6em;-webkit-flex:0 0 auto;flex:0 0 auto}.nn-foot span:last-child{margin-right:0}.nn-foot span.nn-click:nth-last-child(4){margin-left:auto}' +
         '.nn-foot span b{color:#f5c518;margin-right:.3em}' +
         '#nn-cover{position:fixed;top:0;left:0;right:0;bottom:0;background:#000;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}' +
         '#nn-cover img{max-width:40vw;max-height:40vh}' +
@@ -398,7 +400,23 @@
         '.nn-cells{display:-webkit-flex;display:flex;-webkit-flex:1 1 0;flex:1 1 0;min-width:0}' +
         '.nn-tarrow{-webkit-align-self:flex-start;align-self:flex-start;margin:1.2em .15em 0;padding:0 .35em;line-height:2em;font-size:1em;opacity:.9}' +
         '.nn-tarrow.nn-off{display:none}' +
-        '.nn-k-red{background:#d32f2f}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
+        '#nn-banner.nn-guide{right:auto;top:5vh;width:45vw;font-size:1.15vw;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}' +
+        '.nn-guide .nn-head{padding:.45em .9em}.nn-guide .nn-head .nn-name{font-size:1.1em}' +
+        '.nn-grows{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:.3em .6em;min-height:0}' +
+        '.nn-grow{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:0;padding:0 .3em;border-radius:6px;cursor:pointer;opacity:.9}' +
+        '.nn-grow+.nn-grow{border-top:1px solid rgba(255,255,255,.06)}' +
+        '.nn-grow.nn-gsel{background:rgba(255,255,255,.1);opacity:1}' +
+        '.nn-gchan{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex:0 0 34%;flex:0 0 34%;min-width:0;padding-right:.5em}' +
+        '.nn-glogo{display:inline-block;width:2.6em;height:1.5em;object-fit:contain;margin-right:.6em;-webkit-flex:0 0 auto;flex:0 0 auto}' +
+        '.nn-glabel{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nn-glabel .nn-num{margin-right:.45em;opacity:.75;font-weight:400}' +
+        '.nn-gname{font-weight:700}.nn-gcur .nn-gname{color:#f5c518}' +
+        '.nn-gfav{color:#e53935;margin-left:.4em;font-size:.85em}' +
+        '.nn-gcell{min-width:0;-webkit-flex:1 1 0;flex:1 1 0;padding-right:.35em}.nn-gcell.nn-gnow{-webkit-flex:1.4 1 0;flex:1.4 1 0}' +
+        '.nn-gcell .nn-title{padding:.3em .5em}.nn-gcell .nn-bar{margin-top:.2em}' +
+        '.nn-gtime{opacity:.7;margin-right:.45em;font-size:.85em}.nn-sel .nn-gtime{opacity:.8}' +
+        '.nn-gempty{background:rgba(255,255,255,.04)}' +
+        '.nn-guide .nn-foot{font-size:.68em}.nn-guide .nn-foot span{margin-right:.9em}' +
+        '.nn-k-red{background:#d32f2f}.nn-k-green{background:#2e9d46}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
     var root, numberEl;
 
@@ -454,6 +472,7 @@
 
     function render() {
         ensureDom();
+        if (state.guide) { renderGuide(); return; }
         var ch = browsedChannel();
         if (!ch) { return; }
         var list = (state.programs[ch.Id] || {}).list;
@@ -521,8 +540,9 @@
         [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
             ['Back', 'Close'],
             ['', 'Favourite', 'nn-k-red', toggleFavourite],
-            ['', 'Next fav', 'nn-k-yellow', function () { jumpFavourite(1); }],
-            ['', 'Prev fav', 'nn-k-blue', function () { jumpFavourite(-1); }]]
+            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
+            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
+            ['', state.guide ? 'Banner' : 'Guide', 'nn-k-blue', toggleGuide]]
             .forEach(function (h) {
                 var s = el('span', h[3] ? 'nn-click' : null);
                 if (h[3]) { s.onclick = h[3]; }
@@ -712,7 +732,7 @@
         render();
         loadPrograms(ch.Id).then(function (list) {
             if (browsedChannel() !== ch) { return; }
-            selectColumnForTime(list);
+            if (state.guide) { state.col = Math.min(state.col, Math.max(0, list.length - 1)); } else { selectColumnForTime(list); }
             render();
         });
         // warm the cache for neighbours so surfing feels instant
@@ -733,27 +753,31 @@
         return loadChannels().then(function () {
             if (!state.channels.length) { return; }
             state.visible = true;
+            state.guide = false;
             state.info = !!withInfo;
             state.selectedTime = null;
             state.col = 0;
             ensureDom();
-            root.classList.remove('nn-hidden');
-            showChannelAt(indexOfChannel(channelId || state.currentChannelId));
+            morph(root.classList.contains('nn-guide') && !root.classList.contains('nn-hidden'), function () {
+                root.classList.remove('nn-hidden', 'nn-guide');
+                showChannelAt(indexOfChannel(channelId || state.currentChannelId));
+            });
             bumpHide();
         }).catch(function () { /* no live tv access */ });
     }
 
     function hide() {
         state.visible = false;
+        state.guide = false;
         state.info = false;
         clearTimeout(state.hideTimer);
-        if (root) { root.classList.add('nn-hidden'); }
+        if (root) { root.classList.add('nn-hidden'); root.classList.remove('nn-guide'); }
     }
 
     function bumpHide() {
         clearTimeout(state.hideTimer);
         var secs = cfg.AutoHideSeconds;
-        if (secs > 0) {
+        if (secs > 0 && !state.guide) {
             state.hideTimer = setTimeout(hide, (state.info ? secs * 2 : secs) * 1000);
         }
     }
@@ -809,6 +833,184 @@
         });
     }
 
+    /* ---------- Half-screen guide (green button / G) ---------- */
+
+    // Blue button / G: switch between the banner and the half-screen guide, keeping the channel.
+    function toggleGuide() {
+        var ch = browsedChannel();
+        if (state.guide) { open(ch && ch.Id); } else { openGuide(ch && ch.Id); }
+    }
+
+    function openGuide(channelId) {
+        return loadChannels().then(function () {
+            if (!state.channels.length) { return; }
+            state.visible = true;
+            state.guide = true;
+            state.info = false;
+            state.selectedTime = null;
+            state.col = 0;
+            clearTimeout(state.hideTimer);
+            ensureDom();
+            var wasBanner = !root.classList.contains('nn-hidden');
+            morph(wasBanner, function () {
+                root.classList.remove('nn-hidden');
+                root.classList.add('nn-guide');
+                showChannelAt(indexOfChannel(channelId || state.currentChannelId));
+            });
+        }).catch(function () { /* no live tv access */ });
+    }
+
+    // Switch between the banner and the guide. Both share the bottom-left corner, so animating
+    // the width and height grows or shrinks the panel from that corner.
+    function morph(animate, change) {
+        if (!animate) { change(); return; }
+        var from = root.getBoundingClientRect();
+        root.classList.remove('nn-morph');
+        root.style.top = root.style.width = root.style.height = '';
+        change();
+        var to = root.getBoundingClientRect();
+        root.style.top = 'auto';
+        root.style.width = from.width + 'px';
+        root.style.height = from.height + 'px';
+        root.style.overflow = 'hidden';
+        void root.offsetWidth;
+        root.classList.add('nn-morph');
+        root.style.width = to.width + 'px';
+        root.style.height = to.height + 'px';
+        clearTimeout(morph.timer);
+        morph.timer = setTimeout(function () {
+            root.classList.remove('nn-morph');
+            root.style.top = root.style.width = root.style.height = root.style.overflow = '';
+        }, 350);
+    }
+
+    // How many rows fit: an odd number, so the channel in focus sits in the middle.
+    function guideRowCount() {
+        var fontPx = parseFloat(window.getComputedStyle(root).fontSize) || 20;
+        var n = Math.floor((window.innerHeight * 0.9 - fontPx * 5) / (fontPx * 3.1));
+        if (n % 2 === 0) { n--; }
+        return Math.max(5, Math.min(n, state.channels.length % 2 ? state.channels.length : state.channels.length - 1 || 1));
+    }
+
+    var guideLoading = {};
+
+    function guideProgs(ch) {
+        var entry = state.programs[ch.Id];
+        if (!entry && !guideLoading[ch.Id]) {
+            guideLoading[ch.Id] = true;
+            loadPrograms(ch.Id).then(function () {
+                delete guideLoading[ch.Id];
+                if (state.visible && state.guide) { render(); }
+            });
+        }
+        return entry && entry.list;
+    }
+
+    function guideCell(p, index, ch, isSelRow, isWide) {
+        var c = el('div', 'nn-gcell' + (isWide ? ' nn-gnow' : '') + (isSelRow && state.col === index ? ' nn-sel' : ''));
+        if (!p) {
+            c.appendChild(el('div', 'nn-title nn-gempty', index === 0 && !state.programs[ch.Id] ? '\u2026' : ''));
+            return c;
+        }
+        var title = el('div', 'nn-title');
+        var rec = recordState(p);
+        if (rec !== 'none') {
+            title.appendChild(el('span', 'nn-rec'));
+            if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
+        }
+        if (index > 0) { title.appendChild(el('span', 'nn-gtime', fmtTime(new Date(p.StartDate)))); }
+        title.appendChild(document.createTextNode(guideTitle(p, ch)));
+        c.appendChild(title);
+        var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
+        var bar = el('div', 'nn-bar' + (start <= now && end > start ? '' : ' nn-nobar'));
+        var fill = el('i');
+        fill.style.width = Math.max(0, Math.min(100, (now - start) / (end - start) * 100)) + '%';
+        bar.appendChild(fill);
+        c.appendChild(bar);
+        c.onclick = function (e) {
+            e.stopPropagation();
+            var idx = state.channels.indexOf(ch);
+            if (idx === state.browseIndex && state.col === index) { activate(); return; }
+            state.col = index;
+            if (idx !== state.browseIndex) { showChannelAt(idx); } else { render(); }
+        };
+        return c;
+    }
+
+    function renderGuide() {
+        var sel = browsedChannel();
+        if (!sel) { return; }
+        root.textContent = '';
+        var head = el('div', 'nn-head');
+        head.appendChild(el('span', 'nn-name', 'TV Guide'));
+        head.appendChild(heart(isFavourite(sel)));
+        head.appendChild(el('span', 'nn-clock', fmtClock()));
+        var close = el('button', 'nn-btn', '\u2715');
+        close.title = 'Close';
+        close.onclick = hide;
+        head.appendChild(close);
+        root.appendChild(head);
+
+        var rowsEl = el('div', 'nn-grows');
+        var n = guideRowCount(), half = (n - 1) / 2, total = state.channels.length;
+        for (var k = -half; k <= half; k++) {
+            var idx = (((state.browseIndex + k) % total) + total) % total;
+            var ch = state.channels[idx];
+            var isSel = k === 0;
+            var row = el('div', 'nn-grow' + (isSel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
+            var chan = el('div', 'nn-gchan');
+            if (ch.ImageTags && ch.ImageTags.Primary) {
+                var img = el('img', 'nn-glogo');
+                img.alt = '';
+                img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
+                chan.appendChild(img);
+            } else {
+                chan.appendChild(el('span', 'nn-glogo'));
+            }
+            var label = el('div', 'nn-glabel');
+            if (ch.ChannelNumber) { label.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
+            label.appendChild(el('span', 'nn-gname', ch.Name));
+            chan.appendChild(label);
+            if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
+            row.appendChild(chan);
+            var list = guideProgs(ch) || [];
+            row.appendChild(guideCell(list[0], 0, ch, isSel, true));
+            row.appendChild(guideCell(list[1], 1, ch, isSel, false));
+            (function (i) {
+                row.onclick = function () { if (i !== state.browseIndex) { showChannelAt(i); } };
+            })(idx);
+            rowsEl.appendChild(row);
+        }
+        root.appendChild(rowsEl);
+
+        var slist = (state.programs[sel.Id] || {}).list;
+        var sp = slist && slist[state.col];
+        if (state.info && sp) {
+            var info = el('div', 'nn-info');
+            var t = sp.Name + (sp.EpisodeTitle ? ': ' + sp.EpisodeTitle : '');
+            if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
+            info.appendChild(el('b', null, t));
+            info.appendChild(el('div', null, fmtTime(new Date(sp.StartDate)) + ' \u2013 ' + fmtTime(new Date(sp.EndDate))));
+            if (sp.Overview) { info.appendChild(el('div', 'nn-ov', sp.Overview)); }
+            root.appendChild(info);
+        }
+
+        var foot = el('div', 'nn-foot');
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Now / Next'], ['OK', okHint(sel, sp)], ['Back', 'Close'],
+            ['', 'Favourite', 'nn-k-red', toggleFavourite],
+            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
+            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
+            ['', state.guide ? 'Banner' : 'Guide', 'nn-k-blue', toggleGuide]]
+            .forEach(function (h) {
+                var s = el('span', h[3] ? 'nn-click' : null);
+                if (h[3]) { s.onclick = h[3]; }
+                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
+                s.appendChild(document.createTextNode(h[1]));
+                foot.appendChild(s);
+            });
+        root.appendChild(foot);
+    }
+
     function moveChannel(delta) {
         bumpHide();
         showChannelAt(state.browseIndex + delta);
@@ -818,7 +1020,7 @@
         var ch = browsedChannel();
         var list = ch && (state.programs[ch.Id] || {}).list;
         if (!list || !list.length) { return; }
-        state.col = Math.max(0, Math.min(list.length - 1, state.col + delta));
+        state.col = Math.max(0, Math.min(list.length - 1, state.guide ? 1 : 99, state.col + delta));
         state.selectedTime = state.col === 0 ? null : new Date(list[state.col].StartDate).getTime();
         bumpHide();
         render();
@@ -1019,8 +1221,9 @@
         if (state.visible) {
             if (!videoPlaying()) { hide(); return; }
             switch (action) {
-                case 'up': moveChannel(1); break;
-                case 'down': moveChannel(-1); break;
+                case 'up': moveChannel(state.guide ? -1 : 1); break;
+                case 'down': moveChannel(state.guide ? 1 : -1); break;
+                case 'guide': toggleGuide(); break;
                 case 'chUp': channelStep(1); break;
                 case 'chDown': channelStep(-1); break;
                 case 'left': moveTime(-1); break;
@@ -1042,6 +1245,9 @@
         if (!liveTvPlaying()) { return; }
         if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
         switch (action) {
+            case 'guide':
+                openGuide(state.currentChannelId);
+                break;
             case 'fav':
             case 'nextFav':
             case 'prevFav':
