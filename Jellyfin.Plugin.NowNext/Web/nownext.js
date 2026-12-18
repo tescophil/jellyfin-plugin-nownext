@@ -415,6 +415,7 @@
         '.nn-gcell .nn-title{padding:.3em .5em}.nn-gcell .nn-bar{margin-top:.2em}' +
         '.nn-gtime{opacity:.7;margin-right:.45em;font-size:.85em}.nn-sel .nn-gtime{opacity:.8}' +
         '.nn-gempty{background:rgba(255,255,255,.04)}' +
+        '.nn-garrow{-webkit-align-self:center;align-self:center;margin:0 .1em;padding:0 .2em;line-height:1.6em;font-size:.85em}.nn-garrow.nn-ghide{visibility:hidden}' +
         '.nn-guide .nn-foot{font-size:.68em}.nn-guide .nn-foot span{margin-right:.9em}' +
         '.nn-k-red{background:#d32f2f}.nn-k-green{background:#2e9d46}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
@@ -729,10 +730,12 @@
         var n = state.channels.length;
         state.browseIndex = ((index % n) + n) % n;
         var ch = browsedChannel();
+        var cached = state.programs[ch.Id];
+        if (cached) { selectColumnForTime(cached.list); }
         render();
         loadPrograms(ch.Id).then(function (list) {
             if (browsedChannel() !== ch) { return; }
-            if (state.guide) { state.col = Math.min(state.col, Math.max(0, list.length - 1)); } else { selectColumnForTime(list); }
+            selectColumnForTime(list);
             render();
         });
         // warm the cache for neighbours so surfing feels instant
@@ -940,7 +943,7 @@
             title.appendChild(el('span', 'nn-rec'));
             if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
         }
-        if (index > 0) { title.appendChild(el('span', 'nn-gtime', fmtTime(new Date(p.StartDate)))); }
+        if (new Date(p.StartDate).getTime() > Date.now()) { title.appendChild(el('span', 'nn-gtime', fmtTime(new Date(p.StartDate)))); }
         title.appendChild(document.createTextNode(guideTitle(p, ch)));
         c.appendChild(title);
         var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
@@ -953,10 +956,27 @@
             e.stopPropagation();
             var idx = state.channels.indexOf(ch);
             if (idx === state.browseIndex && state.col === index) { activate(); return; }
+            var t0 = new Date(p.StartDate).getTime();
+            state.selectedTime = t0 > Date.now() ? t0 : null;
             state.col = index;
             if (idx !== state.browseIndex) { showChannelAt(idx); } else { render(); }
         };
         return c;
+    }
+
+    // Index of the programme on at time t (or the first one after it).
+    function firstAt(list, t) {
+        for (var i = 0; i < list.length; i++) {
+            if (new Date(list[i].EndDate).getTime() > t) { return i; }
+        }
+        return Math.max(0, list.length - 1);
+    }
+
+    function guideArrow(symbol, label, delta, needed) {
+        var b = el('button', 'nn-btn nn-tarrow nn-garrow' + (needed ? '' : ' nn-ghide'), symbol || '\u25B6');
+        if (label) { b.title = label; }
+        b.onclick = function (e) { e.stopPropagation(); if (needed) { moveTime(delta); } };
+        return b;
     }
 
     function renderGuide() {
@@ -974,6 +994,10 @@
         root.appendChild(head);
 
         var rowsEl = el('div', 'nn-grows');
+        // Start time of the first programme shown on the row in focus (null = now).
+        var selList = (state.programs[sel.Id] || {}).list || [];
+        var selFirst = selList[state.col];
+        var windowStart = selFirst ? Math.max(Date.now(), new Date(selFirst.StartDate).getTime()) : Date.now();
         var n = guideRowCount(), half = (n - 1) / 2, total = state.channels.length;
         for (var k = -half; k <= half; k++) {
             var idx = (((state.browseIndex + k) % total) + total) % total;
@@ -996,8 +1020,12 @@
             if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
             row.appendChild(chan);
             var list = guideProgs(ch) || [];
-            row.appendChild(guideCell(list[0], 0, ch, isSel, true));
-            row.appendChild(guideCell(list[1], 1, ch, isSel, false));
+            // Every row shows the same time as the row in focus: what's on at that time, then the next one.
+            var first = isSel ? state.col : firstAt(list, windowStart);
+            if (isSel) { row.appendChild(guideArrow('\u25C0', 'Earlier', -1, state.col > 0)); } else { row.appendChild(guideArrow('', '', 0, false)); }
+            row.appendChild(guideCell(list[first], first, ch, isSel, true));
+            row.appendChild(guideCell(list[first + 1], first + 1, ch, isSel, false));
+            if (isSel) { row.appendChild(guideArrow('\u25B6', 'Later', 1, state.col < list.length - 1)); } else { row.appendChild(guideArrow('', '', 0, false)); }
             (function (i) {
                 row.onclick = function () { if (i !== state.browseIndex) { showChannelAt(i); } };
             })(idx);
@@ -1018,7 +1046,7 @@
         }
 
         var foot = el('div', 'nn-foot');
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Now / Next'], ['OK', okHint(sel, sp)], ['Back', 'Close'],
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(sel, sp)], ['Back', 'Close'],
             ['', 'Favourite', 'nn-k-red', toggleFavourite],
             ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
             ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
@@ -1042,7 +1070,7 @@
         var ch = browsedChannel();
         var list = ch && (state.programs[ch.Id] || {}).list;
         if (!list || !list.length) { return; }
-        state.col = Math.max(0, Math.min(list.length - 1, state.guide ? 1 : 99, state.col + delta));
+        state.col = Math.max(0, Math.min(list.length - 1, state.col + delta));
         state.selectedTime = state.col === 0 ? null : new Date(list[state.col].StartDate).getTime();
         bumpHide();
         render();
