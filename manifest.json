@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.30.0.12",
+        "changelog": "Half-screen TV guide: press blue (or G) to switch between the banner and a guide down the left of the screen; the format is remembered. Colour keys remapped: red favourite, green next favourite, yellow previous favourite, blue guide. Programme details stay open when changing channel or format.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.30.0.12.zip",
+        "checksum": "34bc3a349f396de2e55679790cebd587",
+        "timestamp": "2026-12-18T11:00:00Z"
+      },
+      {
+        "version": "1.30.0.11",
+        "changelog": "Half-screen TV guide: press blue (or G) to switch between the banner and a guide down the left of the screen; the format is remembered. Colour keys remapped: red favourite, green next favourite, yellow previous favourite, blue guide. Programme details stay open when changing channel or format.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.30.0.11.zip",
+        "checksum": "da77d415eccb763a7f65ffe782546ed2",
+        "timestamp": "2026-12-18T11:00:00Z"
+      },
+      {
         "version": "1.28.0.12",
         "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
         "targetAbi": "12.0.0.0",
