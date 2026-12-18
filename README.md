@@ -6,7 +6,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ## What it does
 
-- **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the programmes coming up, all in one row.
+- **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the next two programmes, all in one row. The programme on now takes half the row.
 - **Compact header** with side-by-side arrows, so the banner covers as little of the picture as possible.
 - **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing. Arrows at the ends of the programme row do the same with a mouse or touch (each arrow only shows when there is more to see that way).
 - **Simplified programme names** (can be turned off in the settings): the channel name is left off the start of programme names, and a repeated episode title is shown once. On JAG, "JAG: The Mission: The Mission" shows as "The Mission". Spaces, punctuation, a leading "The" ("The Six Million Dollar Man" on "Six Million Dollar Man") and extra words in the channel name don't stop the match ("Mission: Impossible" episodes on "Mission Impossible VIDDA"), and season and episode numbers are kept ("Most Haunted S16-23: ..." shows as "S16-23: ..."). Titles in all capitals are shown with a capital at the start of each word ("MANS BEST FRIEND" shows as "Mans Best Friend"), while short names like "JAG" stay as they are.
@@ -15,6 +15,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
 - **Favourite channels:** a heart next to the clock shows whether a channel is a favourite (red) or not (outline). The red button marks or unmarks a favourite, and the yellow and blue buttons jump the guide to the next or previous favourite. Favourites are Jellyfin's own, so they also show in Jellyfin's TV guide.
 - **Record from the banner:** record a single programme or the whole series, and cancel either. Red dots show what's scheduled. A series recording skips any episode that's already on air.
+- **Clean channel changes:** the new channel's logo shows on a black screen while its stream loads, instead of the old channel's logo flashing up.
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
 - **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
