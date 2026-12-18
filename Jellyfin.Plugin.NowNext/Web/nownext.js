@@ -561,13 +561,25 @@
         return b;
     }
 
+    /* ---------- Shorter programme names ----------
+     * Programme names often repeat the channel name: "JAG: The Mission" on JAG, or the guide stores
+     * the show "Murdertown" with the episode "Peterborough". To show only the useful part:
+     *  1. Join the show name and episode title into one line: "Murdertown: Peterborough".
+     *  2. While the line starts with the channel name followed by punctuation (or a season tag),
+     *     cut it off. Spaces, punctuation and letter case are ignored when comparing, and extra
+     *     words at either end of the channel name are allowed ("Melrose Place VIDDA").
+     *  3. Drop a part that repeats the part before it: "The Mission: The Mission" -> "The Mission".
+     * If nothing would be left, the original name is shown.
+     */
+
     function squash(s) { return (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 
-    // Channel names to look for at the start of a programme name: the full name, then runs of
-    // its words with extra words dropped from either end, longest first
-    // ("Pluto TV Space" -> "TV Space" -> "Space", "Melrose Place VIDDA" -> "Melrose Place").
+    // The full channel name (any length, so "JAG" counts), then runs of its words with words
+    // dropped from either end, longest first. Shorter runs need 4+ letters so "TV" never matches.
     function channelNameForms(ch) {
         var words = (ch.Name || '').split(/\s+/).filter(Boolean), forms = [];
+        var full = squash(ch.Name);
+        if (full) { forms.push(full); }
         for (var i = 0; i < words.length; i++) {
             for (var j = words.length; j > i; j--) {
                 var f = squash(words.slice(i, j).join(''));
@@ -577,43 +589,51 @@
         return forms.sort(function (x, y) { return y.length - x.length; });
     }
 
-    // "Monkey: The Journey" on the Monkey channel -> "The Journey". Punctuation and spaces are
-    // ignored when comparing, so "Mission: Impossible - The Train" on "Mission Impossible" works too.
-    function shortName(name, ch) {
-        if (!name || !ch) { return name; }
-        var forms = channelNameForms(ch);
+    var SEASON_TAG = /^\s+((?:S\d+\s*(?:[-xE.]\s*\d+)?|Series\s+\d+|Season\s+\d+|Ep(?:isode)?\.?\s*\d+)\b.*)$/i;
+
+    // Cut one channel name off the start of text. Returns the rest, '' if the text is only the
+    // channel name, or null if it doesn't start with it.
+    function cutChannelName(text, forms) {
         for (var f = 0; f < forms.length; f++) {
             var want = forms[f], n = 0, i = 0;
-            for (; i < name.length && n < want.length; i++) {
-                var c = name.charAt(i).toLowerCase();
+            for (; i < text.length && n < want.length; i++) {
+                var c = text.charAt(i).toLowerCase();
                 if (/[a-z0-9]/.test(c)) {
                     if (c !== want.charAt(n)) { break; }
                     n++;
                 }
             }
             if (n < want.length) { continue; }
-            var rest = name.slice(i);
-            // Only strip when the channel name is followed by a separator, not mid-word ("Monkeys").
-            // Any punctuation counts (":", " - ", "...:", odd dash characters), as long as it is a
-            // colon or is followed by a space, so "Monkey's Island" is left alone.
+            var rest = text.slice(i);
+            if (/^[^A-Za-z0-9]*$/.test(rest)) { return ''; }
+            // Punctuation that is a colon or is followed by a space (":", " - ", "...:"), so
+            // "Monkeys" and "Monkey's Island" are left alone on the Monkey channel.
             var m = rest.match(/^\s*([^A-Za-z0-9\s]+)(\s*)(\S.*)$/);
             if (m && (m[2] || m[1].indexOf(':') !== -1)) { return m[3]; }
-            if (/^[^A-Za-z0-9]*$/.test(rest)) { return ''; }
-            // A season / episode tag straight after the name: "Most Haunted S16-23: ..." -> "S16-23: ...".
-            var se = rest.match(/^\s+((?:S\d+\s*(?:[-xE.]\s*\d+)?|Series\s+\d+|Season\s+\d+|Ep(?:isode)?\.?\s*\d+)\b.*)$/i);
+            // Season / episode tag straight after the name: "Most Haunted S16-23: ..." -> "S16-23: ...".
+            var se = rest.match(SEASON_TAG);
             if (se) { return se[1]; }
         }
-        return name;
+        return null;
     }
 
-    // Title for a guide cell. The guide often splits "Murdertown: Peterborough" into the name
-    // "Murdertown" and the episode title "Peterborough": on the Murdertown channel show "Peterborough".
     function guideTitle(p, ch) {
-        var name = shortName(p.Name, ch);
-        if (!p.EpisodeTitle) { return name || p.Name; }
-        // The episode title can repeat the show name too: "Most Haunted Unseen - Season 15 - Episode 001".
-        var episode = shortName(p.EpisodeTitle, ch) || p.EpisodeTitle;
-        return name ? name + ': ' + episode : episode;
+        var name = p.Name || '';
+        var text = name;
+        if (p.EpisodeTitle && squash(p.EpisodeTitle) !== squash(name)) { text += ': ' + p.EpisodeTitle; }
+        if (ch) {
+            var forms = channelNameForms(ch);
+            for (var k = 0; k < 4; k++) {
+                var cut = cutChannelName(text, forms);
+                if (!cut) { break; }
+                text = cut;
+            }
+        }
+        var parts = text.split(/\s*:\s+/), out = [];
+        parts.forEach(function (part) {
+            if (!out.length || squash(out[out.length - 1]) !== squash(part)) { out.push(part); }
+        });
+        return out.join(': ') || name;
     }
 
     function cell(p, index, ch) {

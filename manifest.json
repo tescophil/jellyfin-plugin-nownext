@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.24.0.12",
+        "changelog": "Rewritten programme name shortening: works for short channel names like JAG, and a repeated episode title is shown once.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.24.0.12.zip",
+        "checksum": "5d34814cb7968b5b9b86317ac4b83b66",
+        "timestamp": "2026-12-18T08:30:00Z"
+      },
+      {
+        "version": "1.24.0.11",
+        "changelog": "Rewritten programme name shortening: works for short channel names like JAG, and a repeated episode title is shown once.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.24.0.11.zip",
+        "checksum": "e392a5aa449bd579386cfdda62de69ae",
+        "timestamp": "2026-12-18T08:30:00Z"
+      },
+      {
         "version": "1.23.0.12",
         "changelog": "The red, yellow and blue keys sit on the right of the bottom row, with the other controls on the left.",
         "targetAbi": "12.0.0.0",
