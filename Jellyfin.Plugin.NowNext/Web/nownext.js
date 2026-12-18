@@ -772,6 +772,8 @@
 
     // auto: opened by a channel change rather than a key press, so it hides itself again.
     function open(channelId, withInfo, auto) {
+        // Changing channel while the details are showing keeps them showing.
+        if (state.visible && state.info) { withInfo = true; }
         if (preferGuide()) {
             return openGuide(channelId, auto).then(function () {
                 if (withInfo && state.guide) { state.info = true; render(); }
