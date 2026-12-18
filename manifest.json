@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.31.0.12",
+        "changelog": "Smoother switch between the banner and the guide: the guide's listings load in one request ahead of time and the panel sweeps open over them, with no blank box. Up and Down now move the same way in the banner and the guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.0.12.zip",
+        "checksum": "d30a60bc45a0ec0b7b5686f4d5910728",
+        "timestamp": "2026-12-18T14:20:00Z"
+      },
+      {
+        "version": "1.31.0.11",
+        "changelog": "Smoother switch between the banner and the guide: the guide's listings load in one request ahead of time and the panel sweeps open over them, with no blank box. Up and Down now move the same way in the banner and the guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.0.11.zip",
+        "checksum": "752f5c34e371dc1071fcaaaf6370d002",
+        "timestamp": "2026-12-18T14:20:00Z"
+      },
+      {
         "version": "1.30.0.12",
         "changelog": "Half-screen TV guide: press blue (or G) to switch between the banner and a guide down the left of the screen; the format is remembered. Colour keys remapped: red favourite, green next favourite, yellow previous favourite, blue guide. Programme details stay open when changing channel or format.",
         "targetAbi": "12.0.0.0",
@@ -25,7 +41,7 @@
       },
       {
         "version": "1.28.0.12",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.12.zip",
         "checksum": "1ec993653b7914622d841d2482e66885",
@@ -33,7 +49,7 @@
       },
       {
         "version": "1.28.0.11",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "10.11.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.11.zip",
         "checksum": "85cf7ef23630b01488b28d34b795dc2c",

@@ -140,6 +140,28 @@
         }).catch(function () { return []; });
     }
 
+    // One request for many channels (the guide rows), grouped back per channel.
+    function loadProgramsBulk(ids) {
+        var fresh = Date.now() - 3 * 60 * 1000;
+        ids = ids.filter(function (id) { var c = state.programs[id]; return !c || c.at < fresh; });
+        if (!ids.length) { return Promise.resolve(); }
+        var now = new Date();
+        return request('GET', '/LiveTv/Programs', {
+            channelIds: ids.join(','), userId: creds().userId, minEndDate: now.toISOString(),
+            maxStartDate: new Date(now.getTime() + 12 * 3600 * 1000).toISOString(),
+            sortBy: 'StartDate', sortOrder: 'Ascending', enableImages: false, enableUserData: false,
+            fields: 'Overview'
+        }).then(function (res) {
+            var t = Date.now(), byId = {};
+            ids.forEach(function (id) { byId[id] = []; });
+            (res.Items || []).forEach(function (p) {
+                var l = byId[p.ChannelId];
+                if (l && l.length < 12 && new Date(p.EndDate).getTime() > t) { l.push(p); }
+            });
+            ids.forEach(function (id) { state.programs[id] = { at: t, list: byId[id] }; });
+        }).catch(function () { /* rows fall back to loading one by one */ });
+    }
+
     function refreshSession() {
         var c = creds();
         if (!c.token || !c.deviceId) { return Promise.resolve(null); }
@@ -358,6 +380,7 @@
         '@media (max-height:500px) and (orientation:landscape){#nn-banner{font-size:2.1vw;bottom:4vh}}' +
         '#nn-banner.nn-hidden{display:none}' +
         '#nn-banner.nn-morph{-webkit-transition:width .28s ease,height .28s ease;transition:width .28s ease,height .28s ease}' +
+        '.nn-mwrap{position:absolute;left:0;bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}' +
         '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.25em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
         '.nn-logo{height:1.5em;max-width:4em;object-fit:contain}' +
@@ -472,6 +495,11 @@
     function browsedChannel() { return state.channels[state.browseIndex]; }
 
     function render() {
+        renderNow();
+        morphWrap();
+    }
+
+    function renderNow() {
         ensureDom();
         if (state.guide) { renderGuide(); return; }
         var ch = browsedChannel();
@@ -485,8 +513,8 @@
         var downBtn = el('button', 'nn-btn', '\u25BC');
         upBtn.title = 'Channel up';
         downBtn.title = 'Channel down';
-        upBtn.onclick = function () { moveChannel(1); };
-        downBtn.onclick = function () { moveChannel(-1); };
+        upBtn.onclick = function () { moveChannel(-1); };
+        downBtn.onclick = function () { moveChannel(1); };
         arrows.appendChild(upBtn);
         arrows.appendChild(downBtn);
         head.appendChild(arrows);
@@ -791,11 +819,14 @@
             state.selectedTime = null;
             state.col = 0;
             ensureDom();
+            var index = indexOfChannel(channelId || state.currentChannelId);
             morph(root.classList.contains('nn-guide') && !root.classList.contains('nn-hidden'), function () {
                 root.classList.remove('nn-hidden', 'nn-guide');
-                showChannelAt(indexOfChannel(channelId || state.currentChannelId));
+                showChannelAt(index);
             });
             bumpHide();
+            // so switching to the guide is instant
+            setTimeout(function () { loadProgramsBulk(guideWindowIds(index)); }, 400);
         }).catch(function () { /* no live tv access */ });
     }
 
@@ -885,6 +916,9 @@
     function openGuide(channelId, auto) {
         return loadChannels().then(function () {
             if (!state.channels.length) { return; }
+            return prefetchGuide(indexOfChannel(channelId || state.currentChannelId));
+        }).then(function () {
+            if (!state.channels.length) { return; }
             state.visible = true;
             state.guide = true;
             state.guideAuto = !!auto;
@@ -905,13 +939,18 @@
 
     // Switch between the banner and the guide. Both share the bottom-left corner, so animating
     // the width and height grows or shrinks the panel from that corner.
+    // The content is laid out at its final size from the start, pinned to the same corner,
+    // so the panel's edge sweeps across finished content instead of squeezing it.
     function morph(animate, change) {
         if (!animate) { change(); return; }
         var from = root.getBoundingClientRect();
         root.classList.remove('nn-morph');
         root.style.top = root.style.width = root.style.height = '';
+        morph.target = null;
         change();
         var to = root.getBoundingClientRect();
+        morph.target = { width: to.width, height: to.height };
+        morphWrap();
         root.style.top = 'auto';
         root.style.width = from.width + 'px';
         root.style.height = from.height + 'px';
@@ -920,11 +959,33 @@
         root.classList.add('nn-morph');
         root.style.width = to.width + 'px';
         root.style.height = to.height + 'px';
+        // Tidy up when the animation ends (a slow TV can run past its nominal length).
         clearTimeout(morph.timer);
-        morph.timer = setTimeout(function () {
+        root.removeEventListener('transitionend', morph.done);
+        morph.done = function (e) {
+            if (e && (e.target !== root || e.propertyName !== 'height')) { return; }
+            clearTimeout(morph.timer);
+            root.removeEventListener('transitionend', morph.done);
+            morph.target = null;
             root.classList.remove('nn-morph');
             root.style.top = root.style.width = root.style.height = root.style.overflow = '';
-        }, 350);
+            var w = root.querySelector('.nn-mwrap');
+            if (w) {
+                while (w.firstChild) { root.insertBefore(w.firstChild, w); }
+                root.removeChild(w);
+            }
+        };
+        root.addEventListener('transitionend', morph.done);
+        morph.timer = setTimeout(morph.done, 1500);
+    }
+
+    function morphWrap() {
+        if (!morph.target || !root || root.querySelector('.nn-mwrap')) { return; }
+        var w = el('div', 'nn-mwrap');
+        w.style.width = morph.target.width + 'px';
+        w.style.height = morph.target.height + 'px';
+        while (root.firstChild) { w.appendChild(root.firstChild); }
+        root.appendChild(w);
     }
 
     // How many rows fit: an odd number, so the channel in focus sits in the middle.
@@ -935,18 +996,43 @@
         return Math.max(5, Math.min(n, state.channels.length % 2 ? state.channels.length : state.channels.length - 1 || 1));
     }
 
-    var guideLoading = {};
+    var guideLoading = {}, guideQueue = [];
 
+    // Rows with no data yet are fetched together, in one request, after this render.
     function guideProgs(ch) {
         var entry = state.programs[ch.Id];
         if (!entry && !guideLoading[ch.Id]) {
             guideLoading[ch.Id] = true;
-            loadPrograms(ch.Id).then(function () {
-                delete guideLoading[ch.Id];
-                if (state.visible && state.guide) { render(); }
-            });
+            guideQueue.push(ch.Id);
+            if (guideQueue.length === 1) {
+                setTimeout(function () {
+                    var ids = guideQueue;
+                    guideQueue = [];
+                    loadProgramsBulk(ids).then(function () {
+                        ids.forEach(function (id) { delete guideLoading[id]; });
+                        if (state.visible && state.guide) { render(); }
+                    });
+                }, 0);
+            }
         }
         return entry && entry.list;
+    }
+
+    // Channels around index (wrapping), enough to fill the guide.
+    function guideWindowIds(index) {
+        var n = state.channels.length, ids = [], seen = {};
+        for (var k = -12; k <= 12; k++) {
+            var ch = state.channels[(((index + k) % n) + n) % n];
+            if (ch && !seen[ch.Id]) { seen[ch.Id] = true; ids.push(ch.Id); }
+        }
+        return ids;
+    }
+
+    // Load the guide rows before the guide grows open, so it never opens empty.
+    // Waits at most a moment on a slow server.
+    function prefetchGuide(index) {
+        var load = loadProgramsBulk(guideWindowIds(index));
+        return Promise.race([load, new Promise(function (r) { setTimeout(r, 1500); })]);
     }
 
     function guideCell(p, index, ch, isSelRow, isWide) {
@@ -1282,8 +1368,8 @@
             if (!videoPlaying()) { hide(); return; }
             if (state.guide && state.guideAuto) { state.guideAuto = false; clearTimeout(state.hideTimer); }
             switch (action) {
-                case 'up': moveChannel(state.guide ? -1 : 1); break;
-                case 'down': moveChannel(state.guide ? 1 : -1); break;
+                case 'up': moveChannel(-1); break;
+                case 'down': moveChannel(1); break;
                 case 'guide': toggleGuide(); break;
                 case 'chUp': channelStep(1); break;
                 case 'chDown': channelStep(-1); break;
