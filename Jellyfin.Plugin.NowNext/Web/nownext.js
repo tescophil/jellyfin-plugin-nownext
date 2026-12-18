@@ -524,17 +524,7 @@
         }
         root.appendChild(grid);
 
-        if (state.info && list && list[state.col]) {
-            var p = list[state.col];
-            var info = el('div', 'nn-info');
-            var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
-            if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
-            info.appendChild(el('b', null, t));
-            info.appendChild(el('div', null, fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
-                (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
-            if (p.Overview) { info.appendChild(el('div', 'nn-ov', p.Overview)); }
-            root.appendChild(info);
-        }
+        if (state.info) { root.appendChild(infoPanel(list, list && list[state.col])); }
 
         var foot = el('div', 'nn-foot');
         var sel = list && list[state.col];
@@ -682,6 +672,25 @@
             if (letters.length < 2 || letters !== letters.toUpperCase() || !/[A-Za-z]\S*\s+\S*[A-Za-z]/.test(part)) { return part; }
             return part.toLowerCase().replace(/(^|[\s\-\/(\[&])([a-z])/g, function (m, pre, ch) { return pre + ch.toUpperCase(); });
         }).join('');
+    }
+
+    // Programme details. Stays open while moving between channels: shows a placeholder
+    // while the next channel's guide loads instead of closing.
+    function infoPanel(list, p) {
+        var info = el('div', 'nn-info');
+        if (!p) {
+            info.appendChild(el('b', null, list ? 'No guide information' : 'Loading\u2026'));
+            info.appendChild(el('div', null, '\u00A0'));
+            info.appendChild(el('div', 'nn-ov', '\u00A0'));
+            return info;
+        }
+        var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
+        if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
+        info.appendChild(el('b', null, t));
+        info.appendChild(el('div', null, fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
+            (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
+        info.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
+        return info;
     }
 
     function cell(p, index, ch) {
@@ -860,8 +869,15 @@
     // Blue button / G: switch between the banner and the half-screen guide, keeping the channel.
     function toggleGuide() {
         var ch = browsedChannel();
+        var keepInfo = state.info;
         setPreferGuide(!state.guide);
-        if (state.guide) { openBanner(ch && ch.Id); } else { openGuide(ch && ch.Id); }
+        if (state.guide) {
+            openBanner(ch && ch.Id, keepInfo);
+        } else {
+            openGuide(ch && ch.Id).then(function () {
+                if (keepInfo && state.guide) { state.info = true; render(); }
+            });
+        }
     }
 
     function openGuide(channelId, auto) {
@@ -1035,15 +1051,7 @@
 
         var slist = (state.programs[sel.Id] || {}).list;
         var sp = slist && slist[state.col];
-        if (state.info && sp) {
-            var info = el('div', 'nn-info');
-            var t = sp.Name + (sp.EpisodeTitle ? ': ' + sp.EpisodeTitle : '');
-            if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
-            info.appendChild(el('b', null, t));
-            info.appendChild(el('div', null, fmtTime(new Date(sp.StartDate)) + ' \u2013 ' + fmtTime(new Date(sp.EndDate))));
-            if (sp.Overview) { info.appendChild(el('div', 'nn-ov', sp.Overview)); }
-            root.appendChild(info);
-        }
+        if (state.info) { root.appendChild(infoPanel(slist, sp)); }
 
         var foot = el('div', 'nn-foot');
         [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(sel, sp)], ['Back', 'Close'],
