@@ -594,6 +594,12 @@
     // Cut one channel name off the start of text. Returns the rest, '' if the text is only the
     // channel name, or null if it doesn't start with it.
     function cutChannelName(text, forms) {
+        // Channels often drop a leading "The": "The Six Million Dollar Man" on "Six Million Dollar Man".
+        var article = text.match(/^\s*(?:the|an?)\s+/i);
+        if (article) {
+            var r = cutChannelName(text.slice(article[0].length), forms);
+            if (r !== null) { return r; }
+        }
         for (var f = 0; f < forms.length; f++) {
             var want = forms[f], n = 0, i = 0;
             for (; i < text.length && n < want.length; i++) {

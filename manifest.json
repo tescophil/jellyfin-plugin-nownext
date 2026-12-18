@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.26.0.12",
+        "changelog": "A leading The, A or An is ignored when matching the channel name, so \"The Six Million Dollar Man: ...\" is shortened on the Six Million Dollar Man channel.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.26.0.12.zip",
+        "checksum": "029fb183fabc4020db959b763c43f70a",
+        "timestamp": "2026-12-18T09:15:00Z"
+      },
+      {
+        "version": "1.26.0.11",
+        "changelog": "A leading The, A or An is ignored when matching the channel name, so \"The Six Million Dollar Man: ...\" is shortened on the Six Million Dollar Man channel.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.26.0.11.zip",
+        "checksum": "e9908a074c49fc32c04ccd99f2571a8b",
+        "timestamp": "2026-12-18T09:15:00Z"
+      },
+      {
         "version": "1.25.0.12",
         "changelog": "Channel name followed by extra words before a colon is now removed (\"Married to Medicine Los Angeles: ...\" shows as \"Los Angeles: ...\"). All-capitals titles are shown with a capital at the start of each word.",
         "targetAbi": "12.0.0.0",
