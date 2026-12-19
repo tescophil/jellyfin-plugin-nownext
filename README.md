@@ -2,6 +2,8 @@
 
 <p align="center"><img src="images/thumb-v3.png" alt="Now and Next" width="480"></p>
 
+<p align="center"><a href="https://jellywatch.app/hub/now-next"><img src="https://jellywatch.app/hub/now-next/badge.svg" alt="Listed on JellyWatch Hub"></a></p>
+
 A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner (or a half-screen TV guide) shows what's on now and next. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
 
 ## What it does
