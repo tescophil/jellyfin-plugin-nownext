@@ -1,6 +1,6 @@
 # Now and Next for Jellyfin
 
-<img src="images/logo-v2.png" alt="Now and Next" width="320">
+<img src="images/thumb-v3.png" alt="Now and Next" width="480">
 
 A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner (or a half-screen TV guide) shows what's on now and next. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
 
