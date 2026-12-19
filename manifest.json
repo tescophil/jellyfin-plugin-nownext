@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.31.1.12",
+        "changelog": "New plugin logo.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.1.12.zip",
+        "checksum": "656258cf37af73b49c05277a5e9b78e9",
+        "timestamp": "2026-12-19T09:00:00Z"
+      },
+      {
+        "version": "1.31.1.11",
+        "changelog": "New plugin logo.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.1.11.zip",
+        "checksum": "fcaac3a59d9918c52d73f13ae5c248c8",
+        "timestamp": "2026-12-19T09:00:00Z"
+      },
+      {
         "version": "1.31.0.12",
         "changelog": "Smoother switch between the banner and the guide: the guide's listings load in one request ahead of time and the panel sweeps open over them, with no blank box. Up and Down now move the same way in the banner and the guide.",
         "targetAbi": "12.0.0.0",
@@ -504,6 +520,6 @@
         "timestamp": "2026-12-17T05:00:00Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/images/thumb.png"
+    "imageUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/images/thumb-v2.png"
   }
 ]
