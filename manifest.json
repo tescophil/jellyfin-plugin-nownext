@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.31.3.12",
+        "changelog": "The logo at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.3.12.zip",
+        "checksum": "e8ef7841ffd5047322621677260ad044",
+        "timestamp": "2026-12-19T10:58:50Z"
+      },
+      {
+        "version": "1.31.3.11",
+        "changelog": "The logo at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.3.11.zip",
+        "checksum": "63d430143ec5e0a3990d5eda9996d32a",
+        "timestamp": "2026-12-19T10:58:50Z"
+      },
+      {
         "version": "1.31.2.12",
         "changelog": "New 16:9 plugin logo that fits the plugin card without cropping, and the logo at the top of the settings page.",
         "targetAbi": "12.0.0.0",
