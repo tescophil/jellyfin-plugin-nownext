@@ -1468,9 +1468,27 @@
 
     /* ---------- lifecycle ---------- */
 
+    // Drop programmes that have ended, so the one that has just started moves into place
+    // (and the selection moves with it).
+    function dropEnded() {
+        var now = Date.now(), sel = browsedChannel();
+        Object.keys(state.programs).forEach(function (id) {
+            var entry = state.programs[id], list = entry.list, gone = 0;
+            while (gone < list.length && new Date(list[gone].EndDate).getTime() <= now) { gone++; }
+            if (!gone) { return; }
+            entry.list = list.slice(gone);
+            if (entry.list.length < 3) { entry.at = 0; } // running low: fetch more next time
+            if (sel && sel.Id === id) { state.col = Math.max(0, state.col - gone); }
+        });
+        if (sel && state.visible && state.programs[sel.Id] && !state.programs[sel.Id].at) {
+            loadPrograms(sel.Id).then(function () { if (state.visible) { render(); } });
+        }
+    }
+
     function tick() {
         if (videoPlaying()) {
             refreshSession().then(ensureOsdButton);
+            dropEnded();
             if (state.visible) { render(); }
         } else {
             if (state.visible) { hide(); }

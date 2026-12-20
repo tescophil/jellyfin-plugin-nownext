@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.31.4.12",
+        "changelog": "When a programme ends, the banner and guide move on to the one that has just started.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.4.12.zip",
+        "checksum": "e89af41a9917431581a390a0959de6fc",
+        "timestamp": "2026-12-20T18:10:00Z"
+      },
+      {
+        "version": "1.31.4.11",
+        "changelog": "When a programme ends, the banner and guide move on to the one that has just started.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.31.4.11.zip",
+        "checksum": "1e19e421fe2be0ba00182a890fba0464",
+        "timestamp": "2026-12-20T18:10:00Z"
+      },
+      {
         "version": "1.31.3.12",
         "changelog": "The logo at the top of the settings page now shows the whole logo, at the same size as the other plugins' icons.",
         "targetAbi": "12.0.0.0",
@@ -89,7 +105,7 @@
       },
       {
         "version": "1.28.0.12",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.12.zip",
         "checksum": "1ec993653b7914622d841d2482e66885",
@@ -97,7 +113,7 @@
       },
       {
         "version": "1.28.0.11",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "10.11.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.11.zip",
         "checksum": "85cf7ef23630b01488b28d34b795dc2c",
