@@ -445,6 +445,7 @@
         '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
         '.nn-foot span b.nn-key{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:3px;margin-right:.4em}' +
         '.nn-foot .nn-click{cursor:pointer}' +
+        '.nn-foot b.nn-fkey{cursor:pointer;padding:0 .12em;margin-right:.1em}.nn-foot b.nn-fkey:hover,.nn-foot .nn-click:hover{opacity:1;color:#fff}' +
         '.nn-cells{display:-webkit-flex;display:flex;-webkit-flex:1 1 0;flex:1 1 0;min-width:0}' +
         '.nn-tarrow{-webkit-align-self:flex-start;align-self:flex-start;margin:1.2em .15em 0;padding:0 .35em;line-height:2em;font-size:1em;opacity:.9}' +
         '.nn-tarrow.nn-off{display:none}' +
@@ -594,22 +595,42 @@
 
         if (state.info) { root.appendChild(infoPanel(list, list && list[state.col])); }
 
+        root.appendChild(footer(okHint(ch, list && list[state.col]), true));
+    }
+
+    function toggleInfo() { state.info = !state.info; bumpHide(); render(); }
+
+    // The bottom row. Every key is clickable, for phones and the Magic Remote pointer:
+    // the arrow keys each move their own way, and the other labels do what the key does.
+    function footer(okText, withInfo) {
         var foot = el('div', 'nn-foot');
-        var sel = list && list[state.col];
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(ch, sel)], ['i', state.info ? 'Hide info' : 'Info'],
-            ['Back', 'Close'],
-            ['', 'Favourite', 'nn-k-red', toggleFavourite],
-            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
-            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
-            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
-            .forEach(function (h) {
-                var s = el('span', h[3] ? 'nn-click' : null);
-                if (h[3]) { s.onclick = h[3]; }
-                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
-                s.appendChild(document.createTextNode(h[1]));
-                foot.appendChild(s);
+        var time = function (d) { return function () { if (state.full) { fullMoveTime(d); } else { moveTime(d); } }; };
+        var items = [
+            [[['\u25B2', function () { moveChannel(-1); }], ['\u25BC', function () { moveChannel(1); }]], 'Channels'],
+            [[['\u25C0', time(-1)], ['\u25B6', time(1)]], 'Time'],
+            [[['OK']], okText, null, activate]
+        ];
+        if (withInfo) { items.push([[['i']], state.info ? 'Hide info' : 'Info', null, toggleInfo]); }
+        items.push([[['Back']], 'Close', null, hide],
+            [[['']], 'Favourite', 'nn-k-red', toggleFavourite],
+            [[['']], 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
+            [[['']], 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
+            [[['']], nextFormatLabel(), 'nn-k-blue', toggleGuide]);
+        items.forEach(function (h) {
+            var s = el('span', 'nn-click');
+            if (h[3]) { s.onclick = function (e) { e.stopPropagation(); h[3](); }; }
+            h[0].forEach(function (k) {
+                var b = el('b', h[2] ? 'nn-key ' + h[2] : null, k[0]);
+                if (k[1]) {
+                    b.className = 'nn-fkey';
+                    b.onclick = function (e) { e.stopPropagation(); k[1](); };
+                }
+                s.appendChild(b);
             });
-        root.appendChild(foot);
+            s.appendChild(document.createTextNode(h[1]));
+            foot.appendChild(s);
+        });
+        return foot;
     }
 
     function timeArrow(symbol, label, delta, needed) {
@@ -1211,6 +1232,16 @@
         root.textContent = '';
 
         var head = el('div', 'nn-head');
+        var arrows = el('div', 'nn-arrows');
+        var upBtn = el('button', 'nn-btn', '\u25B2');
+        var downBtn = el('button', 'nn-btn', '\u25BC');
+        upBtn.title = 'Channel up';
+        downBtn.title = 'Channel down';
+        upBtn.onclick = function () { moveChannel(-1); };
+        downBtn.onclick = function () { moveChannel(1); };
+        arrows.appendChild(upBtn);
+        arrows.appendChild(downBtn);
+        head.appendChild(arrows);
         head.appendChild(el('span', 'nn-name', 'TV Guide'));
         head.appendChild(heart(isFavourite(sel)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
@@ -1285,20 +1316,7 @@
         });
         root.appendChild(rowsEl);
 
-        var foot = el('div', 'nn-foot');
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(sel, p)], ['Back', 'Close'],
-            ['', 'Favourite', 'nn-k-red', toggleFavourite],
-            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
-            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
-            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
-            .forEach(function (h) {
-                var s = el('span', h[3] ? 'nn-click' : null);
-                if (h[3]) { s.onclick = h[3]; }
-                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
-                s.appendChild(document.createTextNode(h[1]));
-                foot.appendChild(s);
-            });
-        root.appendChild(foot);
+        root.appendChild(footer(okHint(sel, p), false));
 
         // Quietly fetch the pages above and below, and the next hours, so moving around is instant.
         clearTimeout(renderFull.ahead);
