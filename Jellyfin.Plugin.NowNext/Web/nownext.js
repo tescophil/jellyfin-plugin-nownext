@@ -460,9 +460,9 @@
         '#nn-banner.nn-full{width:90vw;font-size:1.05vw}' +
         '@media (max-width:900px) and (orientation:portrait){#nn-banner.nn-full{font-size:2.2vw}}' +
         '.nn-fdet{padding:.5em 1em .6em;height:5.6em;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.08)}' +
-        '#nn-banner.nn-full.nn-finfo-on .nn-fdet{height:auto}' +
-        '.nn-fdet b{display:block;font-size:1.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.nn-fdet .nn-fmeta{opacity:.8;font-size:.9em;margin:.15em 0 .25em}' +
+        '.nn-fline{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:.25em}' +
+        '.nn-fdet b{display:block;-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;font-size:1.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-fdet .nn-fmeta{opacity:.8;font-size:.9em;-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:1em;white-space:nowrap}' +
         '.nn-fdet .nn-ov{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.9;font-size:.9em;line-height:1.35}' +
         '.nn-fruler{display:-webkit-flex;display:flex;padding:.35em .6em 0;font-size:.85em;opacity:.8}' +
         '.nn-fruler .nn-fspace{-webkit-flex:0 0 17%;flex:0 0 17%}' +
@@ -479,9 +479,6 @@
         '.nn-fprog.nn-fair{background:rgba(255,255,255,.17)}' +
         '.nn-fprog.nn-sel{background:#f5c518;color:#111;font-weight:700}' +
         '.nn-fprog.nn-fload{background:rgba(255,255,255,.04);left:0;right:0}' +
-        '.nn-finfo{-webkit-flex:2 1 0;flex:2 1 0;min-height:0;overflow:hidden;margin-top:.25em;padding:.45em .8em;border-radius:6px;background:rgba(255,255,255,.07);font-size:.95em;line-height:1.4}' +
-        '.nn-finfo .nn-fmeta{opacity:.8;margin-bottom:.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.nn-finfo .nn-ov{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;opacity:.92}' +
         '.nn-fnow{position:absolute;top:0;bottom:0;width:2px;background:#e53935;opacity:.85;pointer-events:none}' +
         '.nn-k-red{background:#d32f2f}.nn-k-green{background:#2e9d46}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
@@ -1257,19 +1254,21 @@
         head.appendChild(close);
         root.appendChild(head);
 
-        root.classList.toggle('nn-finfo-on', !!state.info);
+        // The details are always shown: the name with its time and channel on one line,
+        // leaving two lines for the description.
         var det = el('div', 'nn-fdet');
+        var line = el('div', 'nn-fline');
+        det.appendChild(line);
         if (p) {
             var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
             if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
-            det.appendChild(el('b', null, t));
-            det.appendChild(el('div', 'nn-fmeta', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
+            line.appendChild(el('b', null, t));
+            line.appendChild(el('span', 'nn-fmeta', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
                 '  \u00B7  ' + (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
-            // With the info panel open, the description moves down there, where it has more room.
-            if (!state.info) { det.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0')); }
+            det.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
         } else {
-            det.appendChild(el('b', null, (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name));
-            det.appendChild(el('div', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
+            line.appendChild(el('b', null, (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name));
+            line.appendChild(el('span', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
         }
         root.appendChild(det);
 
@@ -1286,10 +1285,7 @@
 
         var rowsEl = el('div', 'nn-frows');
         var n = fullRowCount();
-        var rows = rowChannels(n);
-        // The info panel takes the place of the last two channel rows (never the selected one).
-        if (state.info) { rows = rows.slice(0, rows.length - Math.min(2, (n - 1) / 2)); }
-        rows.forEach(function (r) {
+        rowChannels(n).forEach(function (r) {
             var ch = r.ch;
             var row = el('div', 'nn-frow' + (r.sel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
             var chan = el('div', 'nn-gchan');
@@ -1325,10 +1321,9 @@
             row.onclick = function () { if (r.idx !== state.browseIndex) { showChannelAt(r.idx); } };
             rowsEl.appendChild(row);
         });
-        if (state.info) { rowsEl.appendChild(fullInfoPanel(p, sel, from, to)); }
         root.appendChild(rowsEl);
 
-        root.appendChild(footer(okHint(sel, p), true));
+        root.appendChild(footer(okHint(sel, p), false));
 
         // Quietly fetch the pages above and below, and the next hours, so moving around is instant.
         clearTimeout(renderFull.ahead);
@@ -1340,33 +1335,6 @@
                 gridList(c.Id, from, to + HALF_HOUR * 4);
             }
         }, 600);
-    }
-
-    // Extra details at the bottom of the full-screen guide (i / Info): the whole description,
-    // with the genre, episode, year, length and whether it's new or a repeat.
-    function fullInfoPanel(p, ch, from, to) {
-        var box = el('div', 'nn-finfo');
-        if (!p) {
-            box.appendChild(el('div', 'nn-fmeta', gridList(ch.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
-            return box;
-        }
-        var start = new Date(p.StartDate), end = new Date(p.EndDate), facts = [];
-        var day = start.toDateString() === new Date().toDateString() ? '' :
-            start.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' ';
-        facts.push(day + fmtTime(start) + ' \u2013 ' + fmtTime(end) + ' (' + minutes(end - start) + ' min)');
-        if (p.ParentIndexNumber || p.IndexNumber) {
-            facts.push((p.ParentIndexNumber ? 'Series ' + p.ParentIndexNumber : '') +
-                (p.ParentIndexNumber && p.IndexNumber ? ', ' : '') + (p.IndexNumber ? 'Episode ' + p.IndexNumber : ''));
-        }
-        if (p.Genres && p.Genres.length) { facts.push(p.Genres.slice(0, 3).join(', ')); }
-        if (p.ProductionYear && !p.IsSeries) { facts.push(String(p.ProductionYear)); }
-        if (p.IsPremiere) { facts.push('New'); } else if (p.IsRepeat) { facts.push('Repeat'); }
-        if (p.OfficialRating) { facts.push(p.OfficialRating); }
-        var rec = recordState(p);
-        if (rec !== 'none') { facts.push(rec === 'series' ? 'Series recording scheduled' : 'Recording scheduled'); }
-        box.appendChild(el('div', 'nn-fmeta', facts.join('  \u00B7  ')));
-        box.appendChild(el('div', 'nn-ov', p.Overview || 'No description'));
-        return box;
     }
 
     function moveChannel(delta) {
@@ -1594,7 +1562,7 @@
                 case 'chUp': channelStep(1); break;
                 case 'chDown': channelStep(-1); break;
                 case 'ok': activate(); break;
-                case 'info': state.info = !state.info; bumpHide(); render(); break;
+                case 'info': if (state.full) { break; } state.info = !state.info; bumpHide(); render(); break; // the full-screen guide always shows the details
                 case 'back': hide(); break;
                 case 'digit': numberKey(e); break;
                 case 'fav': toggleFavourite(); break;
