@@ -4,14 +4,14 @@
 
 <p align="center"><a href="https://jellywatch.app/hub/now-next"><img src="https://jellywatch.app/hub/now-next/badge.svg" alt="Listed on JellyWatch Hub"></a></p>
 
-A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner (or a half-screen TV guide) shows what's on now and next. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
+A channel-surfing mini guide for Live TV in the Jellyfin web client. While a channel is playing, a banner (or a full-screen TV guide) shows what's on now and next. Browse other channels and look ahead without leaving what you're watching, then press OK to switch.
 
 ## What it does
 
-- **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the next two programmes, all in one row. The programme on now takes half the row.
-- **Half-screen TV guide:** press the blue button (G on a keyboard) to switch between the banner and a guide down the left half of the screen. It lists as many channels as fit, each with what's on now (with a progress bar) and next. The channel in focus stays in the middle while the list scrolls past it, and Left and Right move through time with every channel following along. The switch animates from the banner's bottom-left corner, and the format you choose is remembered until you change it.
+- **Now and next banner** across the bottom of the screen (90% of the width) with the channel logo, number and name, what's on now with its start time and a progress bar, and the next two programmes, all in one row. The selected programme takes half the row.
+- **Full-screen TV guide:** press the blue button (G on a keyboard) to switch between the banner and a full-screen guide: a two-hour time grid of channels with the selected programme's details at the top and a line marking the time now. Up and Down change channel at the same time, Left and Right move from programme to programme, and the grid scrolls in half-hour steps. It only loads the channels and hours on screen, with the pages either side fetched quietly in the background, so it opens quickly even with hundreds of channels. The layout you choose is remembered.
 - **Compact header** with side-by-side arrows, so the banner covers as little of the picture as possible.
-- **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing. Arrows at the ends of the programme row do the same with a mouse or touch (each arrow only shows when there is more to see that way).
+- **Browse without switching:** Up and Down move through channels, Left and Right look ahead in time, while the current channel keeps playing. The selected programme stays in the first slot of the banner and the list scrolls under it, and the five channels either side are loaded ahead so surfing is smooth. Arrows at the ends of the programme row do the same with a mouse or touch (each arrow only shows when there is more to see that way).
 - **Simplified programme names** (can be turned off in the settings): the channel name is left off the start of programme names, and a repeated episode title is shown once. On JAG, "JAG: The Mission: The Mission" shows as "The Mission". Spaces, punctuation, a leading "The" ("The Six Million Dollar Man" on "Six Million Dollar Man") and extra words in the channel name don't stop the match ("Mission: Impossible" episodes on "Mission Impossible VIDDA"), and season and episode numbers are kept ("Most Haunted S16-23: ..." shows as "S16-23: ..."). Titles in all capitals are shown with a capital at the start of each word ("MANS BEST FRIEND" shows as "Mans Best Friend"), while short names like "JAG" stay as they are.
 - **Channel Up / Down** (Page Up / Down on a keyboard) change channel straight away, whether the banner is open or closed.
 - **Number keys** tune straight to a channel number.
@@ -19,7 +19,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Favourite channels:** a heart next to the clock shows whether a channel is a favourite (red) or not (outline). The red button marks or unmarks a favourite, and the green and yellow buttons jump to the next or previous favourite. Favourites are Jellyfin's own, so they also show in Jellyfin's TV guide.
 - **Record from the banner:** record a single programme or the whole series, and cancel either. Red dots show what's scheduled. A series recording skips any episode that's already on air.
 - **Clean channel changes:** the new channel's logo shows on a black screen while its stream loads, instead of the old channel's logo flashing up.
-- **Details stay open:** once programme details are showing, they stay open while you browse, change channel or switch between the banner and the guide.
+- **Details stay open:** once programme details are showing, they stay open while you browse or change channel. The full-screen guide always shows them.
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
 - **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
@@ -44,13 +44,9 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 ![Channel logo while the stream loads](images/tv-loading-v5.jpg)
 
-**Half-screen TV guide.** Press the blue button (or G) to switch to the guide. The channel in focus stays in the middle as the list scrolls, and favourites have a red heart.
+**Full-screen TV guide.** Press the blue button (or G) to switch to the guide. Up and Down change channel, Left and Right move through the programmes, and the details of the selected programme show at the top.
 
-![Half-screen TV guide](images/tv-guide-v5.jpg)
-
-**Guide with programme details.**
-
-![Half-screen TV guide with programme details](images/tv-guide-info-v5.jpg)
+![Full-screen TV guide](images/tv-full-guide-v6.jpg)
 
 ## Controls (while Live TV is playing)
 
@@ -58,23 +54,23 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 |---|---|---|
 | Up / Down | Open the banner or guide | Browse channels up / down |
 | Channel Up / Down, Page Up / Down | Change channel straight away | Change channel straight away |
-| Left / Right | (normal player behaviour) | Look back / ahead in time (in the guide, every channel follows) |
+| Left / Right | (normal player behaviour) | Look back / ahead in time |
 | OK / Enter | (normal player behaviour) | Watch, show details, or record, depending on the programme (see below) |
 | i / Info | Open with programme details | Show / hide programme details |
 | Number keys | Tune to that channel number | Tune to that channel number |
 | Red / F | Open and mark or unmark the current channel as a favourite | Mark or unmark the channel shown as a favourite |
 | Green / N | Open at the next favourite channel | Jump to the next favourite channel |
 | Yellow / P | Open at the previous favourite channel | Jump to the previous favourite channel |
-| Blue / G | Open the guide | Switch between the banner and the half-screen guide |
+| Blue / G | Open the full-screen guide | Switch between the banner and the full-screen guide |
 | Back / Escape | (normal player behaviour) | Close |
 
 LG Magic Remote: if the pointer is showing, OK arrives as a click. While the banner is open, clicking anywhere outside it watches the channel you're browsing.
 
 Phones, tablets and mouse: tap the screen (or move the mouse) to show the player controls, then press the **TV icon** next to Settings to open the guide. In the banner, tap a programme to select it, tap it again to watch, and use the arrows to change channel. Tap outside the banner to close it.
 
-The F, N and P keyboard shortcuts only work while the banner or guide is open, so F still switches the player to full screen. G and the coloured remote buttons work either way. With a mouse or touch, click the heart or the coloured keys in the bottom row, and the arrows at the ends of the programme row to look back and ahead. In the guide, click a channel to select it and a programme to select it, then click it again to watch.
+The F, N and P keyboard shortcuts only work while the banner or guide is open, so F still switches the player to full screen. G and the coloured remote buttons work either way. With a mouse or touch, everything in the bottom row is clickable (the arrows, OK, i, Back and the coloured keys), as are the arrows at the ends of the programme row. In the guide, click a channel or a programme to select it, then click the programme again to watch or record it.
 
-The banner hides itself after a few seconds. The guide stays open until you press Back, unless it popped up by itself after a channel change.
+The banner hides itself after a few seconds. The full-screen guide stays open until you press Back or watch a channel. If the full-screen guide is your chosen layout, a channel change still pops up the banner, so the picture isn't covered.
 
 If the player's own on-screen controls are showing, Up and Down go to them instead of opening the banner.
 
