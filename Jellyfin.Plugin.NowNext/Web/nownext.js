@@ -144,6 +144,27 @@
         }).catch(function () { return []; });
     }
 
+    // Scrolling right in the banner: fetch the programmes after the last one we have.
+    var moreLoading = {};
+    function loadMorePrograms(ch) {
+        var entry = state.programs[ch.Id];
+        if (!entry || !entry.list.length || entry.noMore || moreLoading[ch.Id]) { return; }
+        moreLoading[ch.Id] = true;
+        var last = entry.list[entry.list.length - 1];
+        request('GET', '/LiveTv/Programs', {
+            channelIds: ch.Id, userId: creds().userId, minStartDate: last.EndDate,
+            sortBy: 'StartDate', sortOrder: 'Ascending', limit: 12, enableImages: false, enableUserData: false,
+            fields: 'Overview'
+        }).then(function (res) {
+            var have = {};
+            entry.list.forEach(function (p) { have[p.Id] = true; });
+            var more = (res.Items || []).filter(function (p) { return !have[p.Id]; });
+            if (!more.length) { entry.noMore = true; return; }
+            entry.list = entry.list.concat(more);
+            if (state.visible && !state.full) { render(); }
+        }).catch(function () { entry.noMore = true; }).then(function () { delete moreLoading[ch.Id]; });
+    }
+
     // One request for many channels (the guide rows), grouped back per channel.
     function loadProgramsBulk(ids) {
         var fresh = Date.now() - 3 * 60 * 1000;
@@ -401,7 +422,7 @@
         '.nn-msg{-webkit-flex:1 1 auto;flex:1 1 auto;opacity:.8;padding-top:1.2em}' +
         '.nn-when{font-size:.8em;opacity:.8;margin-bottom:.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-title{padding:.35em .55em;border-radius:4px;background:rgba(255,255,255,.1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-        '.nn-cell.nn-sel .nn-title,.nn-gcell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
+        '.nn-cell.nn-sel .nn-title{background:#f5c518;color:#111;font-weight:700}' +
         '.nn-bar{height:3px;background:rgba(255,255,255,.2);margin-top:.3em;border-radius:2px;overflow:hidden}' +
         '.nn-nobar{visibility:hidden}.nn-bar>i{display:block;height:100%;background:#f5c518}' +
         '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
@@ -429,20 +450,11 @@
         '.nn-tarrow.nn-off{display:none}' +
         '#nn-banner.nn-guide{right:auto;top:5vh;width:45vw;font-size:1.15vw;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}' +
         '.nn-guide .nn-head{padding:.45em .9em}.nn-guide .nn-head .nn-name{font-size:1.1em}' +
-        '.nn-grows{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:.3em .6em;min-height:0}' +
-        '.nn-grow{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:0;padding:0 .3em;border-radius:6px;cursor:pointer;opacity:.9}' +
-        '.nn-grow+.nn-grow{border-top:1px solid rgba(255,255,255,.06)}' +
-        '.nn-grow.nn-gsel{background:rgba(255,255,255,.1);opacity:1}' +
         '.nn-gchan{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex:0 0 34%;flex:0 0 34%;min-width:0;padding-right:.5em}' +
         '.nn-glogo{display:inline-block;width:2.6em;height:1.5em;object-fit:contain;margin-right:.6em;-webkit-flex:0 0 auto;flex:0 0 auto}' +
         '.nn-glabel{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nn-glabel .nn-num{margin-right:.45em;opacity:.75;font-weight:400}' +
         '.nn-gname{font-weight:700}.nn-gcur .nn-gname{color:#f5c518}' +
         '.nn-gfav{color:#e53935;margin-left:.4em;font-size:.85em}' +
-        '.nn-gcell{min-width:0;-webkit-flex:1 1 0;flex:1 1 0;padding-right:.35em}.nn-gcell.nn-gnow{-webkit-flex:1.4 1 0;flex:1.4 1 0}' +
-        '.nn-gcell .nn-title{padding:.3em .5em}.nn-gcell .nn-bar{margin-top:.2em}' +
-        '.nn-gtime{opacity:.7;margin-right:.45em;font-size:.85em}.nn-sel .nn-gtime{opacity:.8}' +
-        '.nn-gempty{background:rgba(255,255,255,.04)}' +
-        '.nn-garrow{-webkit-align-self:center;align-self:center;margin:0 .1em;padding:0 .2em;line-height:1.6em;font-size:.85em}.nn-garrow.nn-ghide{visibility:hidden}' +
         '.nn-guide .nn-foot{font-size:.68em}.nn-guide .nn-foot span{margin-right:.9em}' +
         '#nn-banner.nn-full{width:90vw;font-size:1.05vw}' +
         '@media (max-width:900px) and (orientation:portrait){#nn-banner.nn-full{font-size:2.2vw}}' +
@@ -528,7 +540,6 @@
     function renderNow() {
         ensureDom();
         if (state.full) { renderFull(); return; }
-        if (state.guide) { renderGuide(); return; }
         var ch = browsedChannel();
         if (!ch) { return; }
         var list = (state.programs[ch.Id] || {}).list;
@@ -568,7 +579,9 @@
             grid.appendChild(el('div', 'nn-msg', 'No guide information'));
         } else {
             state.col = Math.min(state.col, list.length - 1);
-            var first = Math.max(0, Math.min(state.col - 1, list.length - 3));
+            // The selected programme always sits in the first (wide) slot; the list scrolls under it.
+            var first = state.col;
+            if (state.col >= list.length - 3) { loadMorePrograms(ch); }
             var cells = el('div', 'nn-cells');
             for (var i = first; i < Math.min(first + 3, list.length); i++) {
                 cells.appendChild(cell(list[i], i, ch));
@@ -804,11 +817,14 @@
             selectColumnForTime(list);
             render();
         });
-        // warm the cache for neighbours so surfing feels instant
-        [1, -1].forEach(function (d) {
+        // Warm the five channels either side, in one request, so surfing feels instant.
+        var ids = [];
+        for (var d = -5; d <= 5; d++) {
             var nb = state.channels[(((state.browseIndex + d) % n) + n) % n];
-            if (nb) { loadPrograms(nb.Id); }
-        });
+            if (nb && d && ids.indexOf(nb.Id) === -1) { ids.push(nb.Id); }
+        }
+        clearTimeout(showChannelAt.warm);
+        showChannelAt.warm = setTimeout(function () { loadProgramsBulk(ids); }, 150);
     }
 
     function indexOfChannel(id) {
@@ -822,17 +838,18 @@
     function format() {
         var f = null;
         try { f = window.localStorage.getItem('nownext.format'); } catch (e) { /* ignore */ }
-        return f === 'guide' || f === 'full' ? f : 'banner';
+        // 'guide' was the half-screen guide, which the full-screen guide replaced.
+        return f === 'guide' || f === 'full' ? 'full' : 'banner';
     }
 
     function setFormat(f) {
         try { window.localStorage.setItem('nownext.format', f); } catch (e) { /* ignore */ }
     }
 
-    function currentFormat() { return state.full ? 'full' : state.guide ? 'guide' : 'banner'; }
+    function currentFormat() { return state.full ? 'full' : 'banner'; }
 
-    var NEXT_FORMAT = { banner: 'guide', guide: 'full', full: 'banner' };
-    var FORMAT_LABEL = { banner: 'Banner', guide: 'Guide', full: 'Full guide' };
+    var NEXT_FORMAT = { banner: 'full', full: 'banner' };
+    var FORMAT_LABEL = { banner: 'Banner', full: 'Guide' };
 
     function nextFormatLabel() { return FORMAT_LABEL[NEXT_FORMAT[currentFormat()]]; }
 
@@ -843,11 +860,6 @@
         var f = format();
         // The full-screen guide only opens when asked for; a channel change shows the banner.
         if (f === 'full' && !auto) { return openFull(channelId); }
-        if (f === 'guide') {
-            return openGuide(channelId, auto).then(function () {
-                if (withInfo && state.guide) { state.info = true; render(); }
-            });
-        }
         return openBanner(channelId, withInfo);
     }
 
@@ -867,8 +879,7 @@
                 showChannelAt(index);
             });
             bumpHide();
-            // so switching to the guide is instant
-            setTimeout(function () { loadProgramsBulk(guideWindowIds(index)); }, 400);
+
         }).catch(function () { /* no live tv access */ });
     }
 
@@ -940,9 +951,9 @@
         });
     }
 
-    /* ---------- Half-screen guide (green button / G) ---------- */
+    /* ---------- Layouts ---------- */
 
-    // Blue button / G: cycle banner -> half-screen guide -> full-screen guide, keeping the channel.
+    // Blue button / G: switch between the banner and the full-screen guide, keeping the channel.
     function toggleGuide() {
         var ch = browsedChannel();
         var keepInfo = state.info;
@@ -950,38 +961,9 @@
         setFormat(next);
         if (next === 'banner') {
             openBanner(ch && ch.Id, keepInfo);
-        } else if (next === 'full') {
-            openFull(ch && ch.Id);
         } else {
-            openGuide(ch && ch.Id).then(function () {
-                if (keepInfo && state.guide) { state.info = true; render(); }
-            });
+            openFull(ch && ch.Id);
         }
-    }
-
-    function openGuide(channelId, auto) {
-        return loadChannels().then(function () {
-            if (!state.channels.length) { return; }
-            return prefetchGuide(indexOfChannel(channelId || state.currentChannelId));
-        }).then(function () {
-            if (!state.channels.length) { return; }
-            state.visible = true;
-            state.guide = true;
-            state.full = false;
-            state.guideAuto = !!auto;
-            state.info = false;
-            state.selectedTime = null;
-            state.col = 0;
-            clearTimeout(state.hideTimer);
-            if (auto) { bumpHide(); }
-            ensureDom();
-            var wasBanner = !root.classList.contains('nn-hidden');
-            morph(wasBanner, function () {
-                root.classList.remove('nn-hidden', 'nn-full');
-                root.classList.add('nn-guide');
-                showChannelAt(indexOfChannel(channelId || state.currentChannelId));
-            });
-        }).catch(function () { /* no live tv access */ });
     }
 
     // Switch between the banner and the guide. Both share the bottom-left corner, so animating
@@ -1035,176 +1017,7 @@
         root.appendChild(w);
     }
 
-    // How many rows fit: an odd number, so the channel in focus sits in the middle.
-    function guideRowCount() {
-        var fontPx = parseFloat(window.getComputedStyle(root).fontSize) || 20;
-        var n = Math.floor((window.innerHeight * 0.9 - fontPx * 5) / (fontPx * 3.1));
-        if (n % 2 === 0) { n--; }
-        return Math.max(5, Math.min(n, state.channels.length % 2 ? state.channels.length : state.channels.length - 1 || 1));
-    }
-
-    var guideLoading = {}, guideQueue = [];
-
-    // Rows with no data yet are fetched together, in one request, after this render.
-    function guideProgs(ch) {
-        var entry = state.programs[ch.Id];
-        if (!entry && !guideLoading[ch.Id]) {
-            guideLoading[ch.Id] = true;
-            guideQueue.push(ch.Id);
-            if (guideQueue.length === 1) {
-                setTimeout(function () {
-                    var ids = guideQueue;
-                    guideQueue = [];
-                    loadProgramsBulk(ids).then(function () {
-                        ids.forEach(function (id) { delete guideLoading[id]; });
-                        if (state.visible && state.guide) { render(); }
-                    });
-                }, 0);
-            }
-        }
-        return entry && entry.list;
-    }
-
-    // Channels around index (wrapping), enough to fill the guide.
-    function guideWindowIds(index) {
-        var n = state.channels.length, ids = [], seen = {};
-        for (var k = -12; k <= 12; k++) {
-            var ch = state.channels[(((index + k) % n) + n) % n];
-            if (ch && !seen[ch.Id]) { seen[ch.Id] = true; ids.push(ch.Id); }
-        }
-        return ids;
-    }
-
-    // Load the guide rows before the guide grows open, so it never opens empty.
-    // Waits at most a moment on a slow server.
-    function prefetchGuide(index) {
-        var load = loadProgramsBulk(guideWindowIds(index));
-        return Promise.race([load, new Promise(function (r) { setTimeout(r, 1500); })]);
-    }
-
-    function guideCell(p, index, ch, isSelRow, isWide) {
-        var c = el('div', 'nn-gcell' + (isWide ? ' nn-gnow' : '') + (isSelRow && state.col === index ? ' nn-sel' : ''));
-        if (!p) {
-            c.appendChild(el('div', 'nn-title nn-gempty', index === 0 && !state.programs[ch.Id] ? '\u2026' : ''));
-            return c;
-        }
-        var title = el('div', 'nn-title');
-        var rec = recordState(p);
-        if (rec !== 'none') {
-            title.appendChild(el('span', 'nn-rec'));
-            if (rec === 'series') { title.appendChild(el('span', 'nn-rec nn-rec2')); }
-        }
-        if (new Date(p.StartDate).getTime() > Date.now()) { title.appendChild(el('span', 'nn-gtime', fmtTime(new Date(p.StartDate)))); }
-        title.appendChild(document.createTextNode(guideTitle(p, ch)));
-        c.appendChild(title);
-        var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
-        var bar = el('div', 'nn-bar' + (start <= now && end > start ? '' : ' nn-nobar'));
-        var fill = el('i');
-        fill.style.width = Math.max(0, Math.min(100, (now - start) / (end - start) * 100)) + '%';
-        bar.appendChild(fill);
-        c.appendChild(bar);
-        c.onclick = function (e) {
-            e.stopPropagation();
-            var idx = state.channels.indexOf(ch);
-            if (idx === state.browseIndex && state.col === index) { activate(); return; }
-            var t0 = new Date(p.StartDate).getTime();
-            state.selectedTime = t0 > Date.now() ? t0 : null;
-            state.col = index;
-            if (idx !== state.browseIndex) { showChannelAt(idx); } else { render(); }
-        };
-        return c;
-    }
-
-    // Index of the programme on at time t (or the first one after it).
-    function firstAt(list, t) {
-        for (var i = 0; i < list.length; i++) {
-            if (new Date(list[i].EndDate).getTime() > t) { return i; }
-        }
-        return Math.max(0, list.length - 1);
-    }
-
-    function guideArrow(symbol, label, delta, needed) {
-        var b = el('button', 'nn-btn nn-tarrow nn-garrow' + (needed ? '' : ' nn-ghide'), symbol || '\u25B6');
-        if (label) { b.title = label; }
-        b.onclick = function (e) { e.stopPropagation(); if (needed) { moveTime(delta); } };
-        return b;
-    }
-
-    function renderGuide() {
-        var sel = browsedChannel();
-        if (!sel) { return; }
-        root.textContent = '';
-        var head = el('div', 'nn-head');
-        head.appendChild(el('span', 'nn-name', 'TV Guide'));
-        head.appendChild(heart(isFavourite(sel)));
-        head.appendChild(el('span', 'nn-clock', fmtClock()));
-        var close = el('button', 'nn-btn', '\u2715');
-        close.title = 'Close';
-        close.onclick = hide;
-        head.appendChild(close);
-        root.appendChild(head);
-
-        var rowsEl = el('div', 'nn-grows');
-        // Start time of the first programme shown on the row in focus (null = now).
-        var selList = (state.programs[sel.Id] || {}).list || [];
-        var selFirst = selList[state.col];
-        var windowStart = selFirst ? Math.max(Date.now(), new Date(selFirst.StartDate).getTime()) : Date.now();
-        var n = guideRowCount(), half = (n - 1) / 2, total = state.channels.length;
-        for (var k = -half; k <= half; k++) {
-            var idx = (((state.browseIndex + k) % total) + total) % total;
-            var ch = state.channels[idx];
-            var isSel = k === 0;
-            var row = el('div', 'nn-grow' + (isSel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
-            var chan = el('div', 'nn-gchan');
-            if (ch.ImageTags && ch.ImageTags.Primary) {
-                var img = el('img', 'nn-glogo');
-                img.alt = '';
-                img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
-                chan.appendChild(img);
-            } else {
-                chan.appendChild(el('span', 'nn-glogo'));
-            }
-            var label = el('div', 'nn-glabel');
-            if (ch.ChannelNumber) { label.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
-            label.appendChild(el('span', 'nn-gname', ch.Name));
-            chan.appendChild(label);
-            if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
-            row.appendChild(chan);
-            var list = guideProgs(ch) || [];
-            // Every row shows the same time as the row in focus: what's on at that time, then the next one.
-            var first = isSel ? state.col : firstAt(list, windowStart);
-            if (isSel) { row.appendChild(guideArrow('\u25C0', 'Earlier', -1, state.col > 0)); } else { row.appendChild(guideArrow('', '', 0, false)); }
-            row.appendChild(guideCell(list[first], first, ch, isSel, true));
-            row.appendChild(guideCell(list[first + 1], first + 1, ch, isSel, false));
-            if (isSel) { row.appendChild(guideArrow('\u25B6', 'Later', 1, state.col < list.length - 1)); } else { row.appendChild(guideArrow('', '', 0, false)); }
-            (function (i) {
-                row.onclick = function () { if (i !== state.browseIndex) { showChannelAt(i); } };
-            })(idx);
-            rowsEl.appendChild(row);
-        }
-        root.appendChild(rowsEl);
-
-        var slist = (state.programs[sel.Id] || {}).list;
-        var sp = slist && slist[state.col];
-        if (state.info) { root.appendChild(infoPanel(slist, sp)); }
-
-        var foot = el('div', 'nn-foot');
-        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(sel, sp)], ['Back', 'Close'],
-            ['', 'Favourite', 'nn-k-red', toggleFavourite],
-            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
-            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
-            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
-            .forEach(function (h) {
-                var s = el('span', h[3] ? 'nn-click' : null);
-                if (h[3]) { s.onclick = h[3]; }
-                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
-                s.appendChild(document.createTextNode(h[1]));
-                foot.appendChild(s);
-            });
-        root.appendChild(foot);
-    }
-
-    /* ---------- Full-screen guide (blue button, third press) ---------- */
+    /* ---------- Full-screen guide (blue button / G) ---------- */
 
     // A time grid of channels by time. Only the rows and hours on screen are loaded,
     // in one request per six-hour block, and the pages either side are fetched quietly
@@ -1742,9 +1555,8 @@
         if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
         switch (action) {
             case 'guide':
-                if (format() === 'full') { openFull(state.currentChannelId); break; }
-                setFormat('guide');
-                openGuide(state.currentChannelId);
+                setFormat('full');
+                openFull(state.currentChannelId);
                 break;
             case 'fav':
             case 'nextFav':
