@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.32.3.12",
+        "changelog": "Full-screen TV guide on the blue key (replaces the half-screen guide): a two-hour time grid that only loads what's on screen. The banner keeps the selected programme in the first slot and preloads the five channels either side. Everything in the bottom row is clickable.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.3.12.zip",
+        "checksum": "36d21a6f1725c830e99d2c3dad3c5e1d",
+        "timestamp": "2026-12-21T10:45:00Z"
+      },
+      {
+        "version": "1.32.3.11",
+        "changelog": "Full-screen TV guide on the blue key (replaces the half-screen guide): a two-hour time grid that only loads what's on screen. The banner keeps the selected programme in the first slot and preloads the five channels either side. Everything in the bottom row is clickable.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.3.11.zip",
+        "checksum": "91717f4e9a9c7d0eddec5b658698e873",
+        "timestamp": "2026-12-21T10:45:00Z"
+      },
+      {
         "version": "1.31.4.12",
         "changelog": "When a programme ends, the banner and guide move on to the one that has just started.",
         "targetAbi": "12.0.0.0",
