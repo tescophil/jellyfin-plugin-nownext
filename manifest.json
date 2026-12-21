@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.32.6.12",
+        "changelog": "Full-screen guide: the Info option is gone, since the details are always shown at the top. The time and channel now sit on the same line as the programme name, leaving room for two full lines of description.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.6.12.zip",
+        "checksum": "f7220db744b493b355b2fc7c29cc2da7",
+        "timestamp": "2026-12-21T11:45:00Z"
+      },
+      {
+        "version": "1.32.6.11",
+        "changelog": "Full-screen guide: the Info option is gone, since the details are always shown at the top. The time and channel now sit on the same line as the programme name, leaving room for two full lines of description.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.6.11.zip",
+        "checksum": "2a07b74f7a9634a37a79153d2408a6ef",
+        "timestamp": "2026-12-21T11:45:00Z"
+      },
+      {
         "version": "1.32.4.12",
         "changelog": "Full-screen guide: i (Info) opens extra details (whole description, episode, genre, length) at the bottom in place of the last two channel rows. OK on a channel in the guide just changes channel and keeps the guide open. Details stay on or off as they were when switching between the banner and the guide.",
         "targetAbi": "12.0.0.0",
