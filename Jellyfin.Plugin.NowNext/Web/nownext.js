@@ -23,7 +23,11 @@
         seriesDeclined: {},
         cycleDone: {},
         recordBusy: false,
-        guide: false
+        guide: false,
+        full: false,
+        fullStart: 0,
+        fullTime: 0,
+        fullSnap: false
     };
 
     var KEY = {
@@ -440,6 +444,28 @@
         '.nn-gempty{background:rgba(255,255,255,.04)}' +
         '.nn-garrow{-webkit-align-self:center;align-self:center;margin:0 .1em;padding:0 .2em;line-height:1.6em;font-size:.85em}.nn-garrow.nn-ghide{visibility:hidden}' +
         '.nn-guide .nn-foot{font-size:.68em}.nn-guide .nn-foot span{margin-right:.9em}' +
+        '#nn-banner.nn-full{width:90vw;font-size:1.05vw}' +
+        '@media (max-width:900px) and (orientation:portrait){#nn-banner.nn-full{font-size:2.2vw}}' +
+        '.nn-fdet{padding:.5em 1em .6em;height:5.6em;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.08)}' +
+        '.nn-fdet b{display:block;font-size:1.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-fdet .nn-fmeta{opacity:.8;font-size:.9em;margin:.15em 0 .25em}' +
+        '.nn-fdet .nn-ov{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.9;font-size:.9em;line-height:1.35}' +
+        '.nn-fruler{display:-webkit-flex;display:flex;padding:.35em .6em 0;font-size:.85em;opacity:.8}' +
+        '.nn-fruler .nn-fspace{-webkit-flex:0 0 17%;flex:0 0 17%}' +
+        '.nn-fticks{position:relative;-webkit-flex:1 1 0;flex:1 1 0;height:1.5em}' +
+        '.nn-fticks span{position:absolute;top:0;padding-left:.35em;border-left:1px solid rgba(255,255,255,.3);white-space:nowrap}' +
+        '.nn-frows{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:.2em .6em .4em;min-height:0}' +
+        '.nn-frow{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;min-height:0;padding:.12em 0;cursor:pointer}' +
+        '.nn-frow .nn-gchan{-webkit-flex:0 0 17%;flex:0 0 17%;padding:0 .5em 0 .3em;border-radius:6px}' +
+        '.nn-frow.nn-gsel .nn-gchan{background:rgba(255,255,255,.12)}' +
+        '.nn-ftrack{position:relative;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;overflow:hidden}' +
+        '.nn-fprog{position:absolute;top:0;bottom:0;padding:0 .5em;border-radius:4px;background:rgba(255,255,255,.1);border-right:2px solid rgba(8,16,36,.9);' +
+        'display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;white-space:nowrap;overflow:hidden;min-width:0}' +
+        '.nn-fprog>span{overflow:hidden;text-overflow:ellipsis}' +
+        '.nn-fprog.nn-fair{background:rgba(255,255,255,.17)}' +
+        '.nn-fprog.nn-sel{background:#f5c518;color:#111;font-weight:700}' +
+        '.nn-fprog.nn-fload{background:rgba(255,255,255,.04);left:0;right:0}' +
+        '.nn-fnow{position:absolute;top:0;bottom:0;width:2px;background:#e53935;opacity:.85;pointer-events:none}' +
         '.nn-k-red{background:#d32f2f}.nn-k-green{background:#2e9d46}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
     var root, numberEl;
@@ -501,6 +527,7 @@
 
     function renderNow() {
         ensureDom();
+        if (state.full) { renderFull(); return; }
         if (state.guide) { renderGuide(); return; }
         var ch = browsedChannel();
         if (!ch) { return; }
@@ -561,7 +588,7 @@
             ['', 'Favourite', 'nn-k-red', toggleFavourite],
             ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
             ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
-            ['', state.guide ? 'Banner' : 'Guide', 'nn-k-blue', toggleGuide]]
+            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
             .forEach(function (h) {
                 var s = el('span', h[3] ? 'nn-click' : null);
                 if (h[3]) { s.onclick = h[3]; }
@@ -766,6 +793,8 @@
         if (!state.channels.length) { return; }
         var n = state.channels.length;
         state.browseIndex = ((index % n) + n) % n;
+        // The full-screen guide loads its own rows.
+        if (state.full) { render(); return; }
         var ch = browsedChannel();
         var cached = state.programs[ch.Id];
         if (cached) { selectColumnForTime(cached.list); }
@@ -789,20 +818,32 @@
         return 0;
     }
 
-    // The format (banner or half-screen guide) stays as the user last chose it, on this device.
-    function preferGuide() {
-        try { return window.localStorage.getItem('nownext.format') === 'guide'; } catch (e) { return false; }
+    // The format (banner, half-screen guide or full-screen guide) stays as the user last chose it, on this device.
+    function format() {
+        var f = null;
+        try { f = window.localStorage.getItem('nownext.format'); } catch (e) { /* ignore */ }
+        return f === 'guide' || f === 'full' ? f : 'banner';
     }
 
-    function setPreferGuide(on) {
-        try { window.localStorage.setItem('nownext.format', on ? 'guide' : 'banner'); } catch (e) { /* ignore */ }
+    function setFormat(f) {
+        try { window.localStorage.setItem('nownext.format', f); } catch (e) { /* ignore */ }
     }
+
+    function currentFormat() { return state.full ? 'full' : state.guide ? 'guide' : 'banner'; }
+
+    var NEXT_FORMAT = { banner: 'guide', guide: 'full', full: 'banner' };
+    var FORMAT_LABEL = { banner: 'Banner', guide: 'Guide', full: 'Full guide' };
+
+    function nextFormatLabel() { return FORMAT_LABEL[NEXT_FORMAT[currentFormat()]]; }
 
     // auto: opened by a channel change rather than a key press, so it hides itself again.
     function open(channelId, withInfo, auto) {
         // Changing channel while the details are showing keeps them showing.
         if (state.visible && state.info) { withInfo = true; }
-        if (preferGuide()) {
+        var f = format();
+        // The full-screen guide only opens when asked for; a channel change shows the banner.
+        if (f === 'full' && !auto) { return openFull(channelId); }
+        if (f === 'guide') {
             return openGuide(channelId, auto).then(function () {
                 if (withInfo && state.guide) { state.info = true; render(); }
             });
@@ -815,13 +856,14 @@
             if (!state.channels.length) { return; }
             state.visible = true;
             state.guide = false;
+            state.full = false;
             state.info = !!withInfo;
             state.selectedTime = null;
             state.col = 0;
             ensureDom();
             var index = indexOfChannel(channelId || state.currentChannelId);
             morph(root.classList.contains('nn-guide') && !root.classList.contains('nn-hidden'), function () {
-                root.classList.remove('nn-hidden', 'nn-guide');
+                root.classList.remove('nn-hidden', 'nn-guide', 'nn-full');
                 showChannelAt(index);
             });
             bumpHide();
@@ -833,9 +875,10 @@
     function hide() {
         state.visible = false;
         state.guide = false;
+        state.full = false;
         state.info = false;
         clearTimeout(state.hideTimer);
-        if (root) { root.classList.add('nn-hidden'); root.classList.remove('nn-guide'); }
+        if (root) { root.classList.add('nn-hidden'); root.classList.remove('nn-guide', 'nn-full'); }
     }
 
     function bumpHide() {
@@ -899,13 +942,16 @@
 
     /* ---------- Half-screen guide (green button / G) ---------- */
 
-    // Blue button / G: switch between the banner and the half-screen guide, keeping the channel.
+    // Blue button / G: cycle banner -> half-screen guide -> full-screen guide, keeping the channel.
     function toggleGuide() {
         var ch = browsedChannel();
         var keepInfo = state.info;
-        setPreferGuide(!state.guide);
-        if (state.guide) {
+        var next = NEXT_FORMAT[currentFormat()];
+        setFormat(next);
+        if (next === 'banner') {
             openBanner(ch && ch.Id, keepInfo);
+        } else if (next === 'full') {
+            openFull(ch && ch.Id);
         } else {
             openGuide(ch && ch.Id).then(function () {
                 if (keepInfo && state.guide) { state.info = true; render(); }
@@ -921,6 +967,7 @@
             if (!state.channels.length) { return; }
             state.visible = true;
             state.guide = true;
+            state.full = false;
             state.guideAuto = !!auto;
             state.info = false;
             state.selectedTime = null;
@@ -930,7 +977,7 @@
             ensureDom();
             var wasBanner = !root.classList.contains('nn-hidden');
             morph(wasBanner, function () {
-                root.classList.remove('nn-hidden');
+                root.classList.remove('nn-hidden', 'nn-full');
                 root.classList.add('nn-guide');
                 showChannelAt(indexOfChannel(channelId || state.currentChannelId));
             });
@@ -1146,7 +1193,7 @@
             ['', 'Favourite', 'nn-k-red', toggleFavourite],
             ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
             ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
-            ['', state.guide ? 'Banner' : 'Guide', 'nn-k-blue', toggleGuide]]
+            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
             .forEach(function (h) {
                 var s = el('span', h[3] ? 'nn-click' : null);
                 if (h[3]) { s.onclick = h[3]; }
@@ -1155,6 +1202,301 @@
                 foot.appendChild(s);
             });
         root.appendChild(foot);
+    }
+
+    /* ---------- Full-screen guide (blue button, third press) ---------- */
+
+    // A time grid of channels by time. Only the rows and hours on screen are loaded,
+    // in one request per six-hour block, and the pages either side are fetched quietly
+    // in the background so moving through the guide doesn't wait.
+    var HALF_HOUR = 30 * 60 * 1000;
+    var FULL_WINDOW = 4 * HALF_HOUR; // two hours across the screen
+    var BLOCK = 6 * 60 * 60 * 1000;
+    var gridCache = {}, gridPending = {}, gridQueue = {}, gridTimer = null;
+
+    function floorHalfHour(t) { return Math.floor(t / HALF_HOUR) * HALF_HOUR; }
+
+    function gridKey(id, block) { return id + '|' + block; }
+
+    function dropGridChannel(id) {
+        Object.keys(gridCache).forEach(function (k) { if (k.indexOf(id + '|') === 0) { delete gridCache[k]; } });
+    }
+
+    function gridQueueLoad(id, block) {
+        var k = gridKey(id, block);
+        var c = gridCache[k];
+        if ((c && Date.now() - c.at < 10 * 60 * 1000) || gridPending[k]) { return; }
+        gridPending[k] = true;
+        (gridQueue[block] = gridQueue[block] || []).push(id);
+        if (!gridTimer) { gridTimer = setTimeout(gridFlush, 0); }
+    }
+
+    function gridFlush() {
+        gridTimer = null;
+        var queue = gridQueue;
+        gridQueue = {};
+        return Promise.all(Object.keys(queue).map(function (b) {
+            var block = +b, ids = queue[b];
+            return request('GET', '/LiveTv/Programs', {
+                channelIds: ids.join(','), userId: creds().userId,
+                minEndDate: new Date(block * BLOCK).toISOString(), maxStartDate: new Date((block + 1) * BLOCK).toISOString(),
+                sortBy: 'StartDate', sortOrder: 'Ascending', enableImages: false, enableUserData: false, fields: 'Overview'
+            }).then(function (res) {
+                var by = {}, t = Date.now();
+                ids.forEach(function (id) { by[id] = []; });
+                (res.Items || []).forEach(function (p) { if (by[p.ChannelId]) { by[p.ChannelId].push(p); } });
+                ids.forEach(function (id) { gridCache[gridKey(id, block)] = { at: t, list: by[id] }; });
+            }).catch(function () { /* leave the rows loading; they are asked for again on the next render */ })
+                .then(function () { ids.forEach(function (id) { delete gridPending[gridKey(id, block)]; }); });
+        })).then(function () {
+            if (state.visible && state.full) { render(); }
+        });
+    }
+
+    // Programmes on a channel between from and to, or null while any of it is still loading.
+    function gridList(id, from, to, load) {
+        var out = [], seen = {}, missing = false;
+        for (var b = Math.floor(from / BLOCK); b <= Math.floor((to - 1) / BLOCK); b++) {
+            var c = gridCache[gridKey(id, b)];
+            if (!c || Date.now() - c.at >= 10 * 60 * 1000) { if (load !== false) { gridQueueLoad(id, b); } }
+            if (!c) { missing = true; continue; }
+            c.list.forEach(function (p) {
+                if (seen[p.Id]) { return; }
+                seen[p.Id] = true;
+                if (new Date(p.EndDate).getTime() > from && new Date(p.StartDate).getTime() < to) { out.push(p); }
+            });
+        }
+        if (missing) { return null; }
+        return out.sort(function (a, b) { return new Date(a.StartDate) - new Date(b.StartDate); });
+    }
+
+    function fullRowCount() {
+        var fontPx = parseFloat(window.getComputedStyle(root).fontSize) || 20;
+        var n = Math.floor((window.innerHeight * 0.89 - fontPx * 12.5) / (fontPx * 2.6));
+        if (n % 2 === 0) { n--; }
+        var total = state.channels.length;
+        return Math.max(3, Math.min(n, total % 2 ? total : total - 1 || 1));
+    }
+
+    function rowChannels(n) {
+        var half = (n - 1) / 2, total = state.channels.length, out = [];
+        for (var k = -half; k <= half; k++) {
+            var idx = (((state.browseIndex + k) % total) + total) % total;
+            out.push({ idx: idx, ch: state.channels[idx], sel: k === 0 });
+        }
+        return out;
+    }
+
+    // The selected programme: the one on the focused channel at the focus time.
+    function fullSelected() {
+        var ch = browsedChannel();
+        if (!ch) { return null; }
+        var t = Math.max(state.fullTime, Date.now());
+        var list = gridList(ch.Id, t - 1, t + BLOCK);
+        if (!list || !list.length) { return null; }
+        for (var i = 0; i < list.length; i++) {
+            if (new Date(list[i].EndDate).getTime() > t) { return list[i]; }
+        }
+        return list[list.length - 1];
+    }
+
+    function fullMoveTime(delta) {
+        var p = fullSelected(), now = Date.now();
+        if (!p) {
+            state.fullTime = Math.max(now, state.fullTime + delta * HALF_HOUR);
+        } else if (delta < 0) {
+            var start = new Date(p.StartDate).getTime();
+            if (start <= now) { return; } // already on the programme that's on now
+            state.fullTime = Math.max(now, start - 1);
+            state.fullSnap = true;
+        } else {
+            state.fullTime = new Date(p.EndDate).getTime();
+            state.fullSnap = true;
+        }
+        bumpHide();
+        render();
+    }
+
+    // Keep the selected programme on screen: the grid moves in half-hour steps, never before now.
+    function fullKeepInView(p) {
+        var earliest = floorHalfHour(Date.now());
+        var start = Math.max(new Date(p.StartDate).getTime(), Date.now());
+        if (start < state.fullStart) { state.fullStart = Math.max(earliest, floorHalfHour(start)); }
+        if (start >= state.fullStart + FULL_WINDOW - HALF_HOUR / 2) { state.fullStart = Math.max(earliest, floorHalfHour(start) - HALF_HOUR); }
+        if (state.fullStart < earliest) { state.fullStart = earliest; }
+    }
+
+    function openFull(channelId) {
+        return loadChannels().then(function () {
+            if (!state.channels.length) { return; }
+            var now = Date.now();
+            state.fullStart = floorHalfHour(now);
+            state.fullTime = now;
+            state.browseIndex = indexOfChannel(channelId || state.currentChannelId);
+            // Load the first page before opening, so the grid never opens empty (waits a moment at most).
+            ensureDom();
+            var probe = root.className;
+            root.className = 'nn-guide nn-full';
+            var n = fullRowCount();
+            root.className = probe;
+            rowChannels(Math.min(n, state.channels.length)).forEach(function (r) {
+                gridList(r.ch.Id, state.fullStart, state.fullStart + FULL_WINDOW);
+            });
+            var load = gridTimer ? (clearTimeout(gridTimer), gridFlush()) : Promise.resolve();
+            return Promise.race([load, new Promise(function (r) { setTimeout(r, 1500); })]);
+        }).then(function () {
+            if (!state.channels.length) { return; }
+            state.visible = true;
+            state.guide = true;
+            state.full = true;
+            state.guideAuto = false;
+            state.info = true;
+            clearTimeout(state.hideTimer);
+            ensureDom();
+            var wasOpen = !root.classList.contains('nn-hidden');
+            morph(wasOpen, function () {
+                root.classList.remove('nn-hidden');
+                root.classList.add('nn-guide', 'nn-full');
+                render();
+            });
+        }).catch(function () { /* no live tv access */ });
+    }
+
+    function fullBlock(p, ch, idx, isSel, from, to) {
+        var start = new Date(p.StartDate).getTime(), end = new Date(p.EndDate).getTime(), now = Date.now();
+        var a = Math.max(start, from), z = Math.min(end, to);
+        var b = el('div', 'nn-fprog' + (isSel ? ' nn-sel' : '') + (start <= now && end > now ? ' nn-fair' : ''));
+        b.style.left = ((a - from) / (to - from) * 100) + '%';
+        b.style.width = ((z - a) / (to - from) * 100) + '%';
+        var rec = recordState(p);
+        if (rec !== 'none') {
+            b.appendChild(el('span', 'nn-rec'));
+            if (rec === 'series') { b.appendChild(el('span', 'nn-rec nn-rec2')); }
+        }
+        b.appendChild(el('span', null, (start < from ? '\u2039 ' : '') + guideTitle(p, ch)));
+        b.title = p.Name;
+        b.onclick = function (e) {
+            e.stopPropagation();
+            if (isSel) { activate(); return; }
+            state.fullTime = Math.max(start, Date.now());
+            if (idx !== state.browseIndex) { showChannelAt(idx); } else { render(); }
+        };
+        return b;
+    }
+
+    function renderFull() {
+        var sel = browsedChannel();
+        if (!sel) { return; }
+        var now = Date.now();
+        if (state.fullStart < floorHalfHour(now)) { state.fullStart = floorHalfHour(now); }
+        var p = fullSelected();
+        if (p) {
+            if (state.fullSnap) { state.fullTime = Math.max(new Date(p.StartDate).getTime(), now); state.fullSnap = false; }
+            fullKeepInView(p);
+        }
+        var from = state.fullStart, to = from + FULL_WINDOW;
+        root.textContent = '';
+
+        var head = el('div', 'nn-head');
+        head.appendChild(el('span', 'nn-name', 'TV Guide'));
+        head.appendChild(heart(isFavourite(sel)));
+        head.appendChild(el('span', 'nn-clock', fmtClock()));
+        var close = el('button', 'nn-btn', '\u2715');
+        close.title = 'Close';
+        close.onclick = hide;
+        head.appendChild(close);
+        root.appendChild(head);
+
+        var det = el('div', 'nn-fdet');
+        if (p) {
+            var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
+            if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
+            det.appendChild(el('b', null, t));
+            det.appendChild(el('div', 'nn-fmeta', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
+                '  \u00B7  ' + (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
+            det.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
+        } else {
+            det.appendChild(el('b', null, (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name));
+            det.appendChild(el('div', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
+        }
+        root.appendChild(det);
+
+        var ruler = el('div', 'nn-fruler');
+        ruler.appendChild(el('div', 'nn-fspace'));
+        var ticks = el('div', 'nn-fticks');
+        for (var tt = from; tt < to; tt += HALF_HOUR) {
+            var lab = el('span', null, fmtTime(new Date(tt)));
+            lab.style.left = ((tt - from) / FULL_WINDOW * 100) + '%';
+            ticks.appendChild(lab);
+        }
+        ruler.appendChild(ticks);
+        root.appendChild(ruler);
+
+        var rowsEl = el('div', 'nn-frows');
+        var n = fullRowCount();
+        rowChannels(n).forEach(function (r) {
+            var ch = r.ch;
+            var row = el('div', 'nn-frow' + (r.sel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
+            var chan = el('div', 'nn-gchan');
+            if (ch.ImageTags && ch.ImageTags.Primary) {
+                var img = el('img', 'nn-glogo');
+                img.alt = '';
+                img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
+                chan.appendChild(img);
+            } else {
+                chan.appendChild(el('span', 'nn-glogo'));
+            }
+            var label = el('div', 'nn-glabel');
+            if (ch.ChannelNumber) { label.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
+            label.appendChild(el('span', 'nn-gname', ch.Name));
+            chan.appendChild(label);
+            if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
+            row.appendChild(chan);
+            var track = el('div', 'nn-ftrack');
+            var list = gridList(ch.Id, from, to);
+            if (!list) {
+                track.appendChild(el('div', 'nn-fprog nn-fload', '\u2026'));
+            } else if (!list.length) {
+                track.appendChild(el('div', 'nn-fprog nn-fload', 'No guide information'));
+            } else {
+                list.forEach(function (x) { track.appendChild(fullBlock(x, ch, r.idx, r.sel && p && x.Id === p.Id, from, to)); });
+            }
+            if (now >= from && now < to) {
+                var line = el('div', 'nn-fnow');
+                line.style.left = ((now - from) / FULL_WINDOW * 100) + '%';
+                track.appendChild(line);
+            }
+            row.appendChild(track);
+            row.onclick = function () { if (r.idx !== state.browseIndex) { showChannelAt(r.idx); } };
+            rowsEl.appendChild(row);
+        });
+        root.appendChild(rowsEl);
+
+        var foot = el('div', 'nn-foot');
+        [['\u25B2\u25BC', 'Channels'], ['\u25C0\u25B6', 'Time'], ['OK', okHint(sel, p)], ['Back', 'Close'],
+            ['', 'Favourite', 'nn-k-red', toggleFavourite],
+            ['', 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
+            ['', 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
+            ['', nextFormatLabel(), 'nn-k-blue', toggleGuide]]
+            .forEach(function (h) {
+                var s = el('span', h[3] ? 'nn-click' : null);
+                if (h[3]) { s.onclick = h[3]; }
+                s.appendChild(el('b', h[2] ? 'nn-key ' + h[2] : null, h[0]));
+                s.appendChild(document.createTextNode(h[1]));
+                foot.appendChild(s);
+            });
+        root.appendChild(foot);
+
+        // Quietly fetch the pages above and below, and the next hours, so moving around is instant.
+        clearTimeout(renderFull.ahead);
+        renderFull.ahead = setTimeout(function () {
+            if (!state.visible || !state.full) { return; }
+            var total = state.channels.length, half = (n - 1) / 2;
+            for (var k = -half - n; k <= half + n; k++) {
+                var c = state.channels[(((state.browseIndex + k) % total) + total) % total];
+                gridList(c.Id, from, to + HALF_HOUR * 4);
+            }
+        }, 600);
     }
 
     function moveChannel(delta) {
@@ -1198,6 +1540,7 @@
     }
 
     function okHint(ch, p) {
+        if (state.full) { return p && isFuture(p) ? recordHint(p) : 'Watch'; }
         if (p && isFuture(p)) {
             if (!state.info) { return 'Info'; }
             if (state.cycleDone[p.Id] && recordState(p) === 'none') { return 'Hide info'; }
@@ -1209,6 +1552,7 @@
 
     function reloadProgram(channelId, programId) {
         delete state.programs[channelId];
+        dropGridChannel(channelId);
         return loadPrograms(channelId).then(function (list) {
             if (state.visible) { render(); }
             return list.filter(function (x) { return x.Id === programId; })[0];
@@ -1289,7 +1633,12 @@
     function activate() {
         var ch = browsedChannel();
         var list = ch && (state.programs[ch.Id] || {}).list;
-        var p = list && list[state.col];
+        var p = state.full ? fullSelected() : list && list[state.col];
+        // The full-screen guide always shows the details, so OK goes straight to recording or watching.
+        if (state.full) {
+            state.info = true;
+            if (!p || !isFuture(p)) { watch(); return; }
+        }
         if (p && isFuture(p)) {
             // Show info first, then step through the recording options, then hide info.
             if (!state.info) {
@@ -1370,11 +1719,11 @@
             switch (action) {
                 case 'up': moveChannel(-1); break;
                 case 'down': moveChannel(1); break;
+                case 'left': if (state.full) { fullMoveTime(-1); break; } moveTime(-1); break;
+                case 'right': if (state.full) { fullMoveTime(1); break; } moveTime(1); break;
                 case 'guide': toggleGuide(); break;
                 case 'chUp': channelStep(1); break;
                 case 'chDown': channelStep(-1); break;
-                case 'left': moveTime(-1); break;
-                case 'right': moveTime(1); break;
                 case 'ok': activate(); break;
                 case 'info': state.info = !state.info; bumpHide(); render(); break;
                 case 'back': hide(); break;
@@ -1393,7 +1742,8 @@
         if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
         switch (action) {
             case 'guide':
-                setPreferGuide(true);
+                if (format() === 'full') { openFull(state.currentChannelId); break; }
+                setFormat('guide');
                 openGuide(state.currentChannelId);
                 break;
             case 'fav':
