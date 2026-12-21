@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.32.4.12",
+        "changelog": "Full-screen guide: i (Info) opens extra details (whole description, episode, genre, length) at the bottom in place of the last two channel rows. OK on a channel in the guide just changes channel and keeps the guide open. Details stay on or off as they were when switching between the banner and the guide.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.4.12.zip",
+        "checksum": "9e10669302f7c9fb2645f74594ae866d",
+        "timestamp": "2026-12-21T11:10:00Z"
+      },
+      {
+        "version": "1.32.4.11",
+        "changelog": "Full-screen guide: i (Info) opens extra details (whole description, episode, genre, length) at the bottom in place of the last two channel rows. OK on a channel in the guide just changes channel and keeps the guide open. Details stay on or off as they were when switching between the banner and the guide.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.4.11.zip",
+        "checksum": "6d3df842dc2fd1a2be6576ea194233aa",
+        "timestamp": "2026-12-21T11:10:00Z"
+      },
+      {
         "version": "1.32.3.12",
         "changelog": "Full-screen TV guide on the blue key (replaces the half-screen guide): a two-hour time grid that only loads what's on screen. The banner keeps the selected programme in the first slot and preloads the five channels either side. Everything in the bottom row is clickable.",
         "targetAbi": "12.0.0.0",
