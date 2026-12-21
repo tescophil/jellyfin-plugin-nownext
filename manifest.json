@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.32.8.12",
+        "changelog": "Banner details: the time and rating sit on the same line as the programme name, leaving more room for the description.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.8.12.zip",
+        "checksum": "c1fb2975bc75d6ef8ceec60b4aad48ee",
+        "timestamp": "2026-12-21T12:30:00Z"
+      },
+      {
+        "version": "1.32.8.11",
+        "changelog": "Banner details: the time and rating sit on the same line as the programme name, leaving more room for the description.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.32.8.11.zip",
+        "checksum": "6484ece0c61191238b0ffc0775d2829a",
+        "timestamp": "2026-12-21T12:30:00Z"
+      },
+      {
         "version": "1.32.6.12",
         "changelog": "Full-screen guide: the Info option is gone, since the details are always shown at the top. The time and channel now sit on the same line as the programme name, leaving room for two full lines of description.",
         "targetAbi": "12.0.0.0",

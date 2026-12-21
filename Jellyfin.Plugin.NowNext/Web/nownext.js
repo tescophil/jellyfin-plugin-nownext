@@ -427,7 +427,7 @@
         '.nn-nobar{visibility:hidden}.nn-bar>i{display:block;height:100%;background:#f5c518}' +
         '.nn-info{padding:.2em .9em .6em;font-size:.85em;line-height:1.4;opacity:.92}' +
         '.nn-iline{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:.2em}' +
-        '.nn-info .nn-itime{-webkit-flex:0 0 auto;flex:0 0 auto;margin-right:1em;opacity:.85;white-space:nowrap}' +
+        '.nn-info .nn-itime{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:1em;opacity:.85;white-space:nowrap}' +
         '.nn-info b{display:block;-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-info .nn-ov{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
         '.nn-foot{padding:.4em .9em;font-size:.75em;opacity:.75;background:rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}' +
@@ -770,7 +770,7 @@
     // while the next channel's guide loads instead of closing.
     function infoPanel(list, p) {
         var info = el('div', 'nn-info');
-        // Time (and rating) in front of the name on one line, leaving more room for the description.
+        // The name, then its time (and rating), on one line, leaving more room for the description.
         var line = el('div', 'nn-iline');
         info.appendChild(line);
         if (!p) {
@@ -780,9 +780,9 @@
         }
         var t = p.Name + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : '');
         if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
+        line.appendChild(el('b', null, t));
         line.appendChild(el('span', 'nn-itime', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
             (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
-        line.appendChild(el('b', null, t));
         info.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
         return info;
     }
