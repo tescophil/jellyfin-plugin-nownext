@@ -36,7 +36,8 @@ public class NowNextController : ControllerBase
             ShowOnChannelChange = c?.ShowOnChannelChange ?? true,
             ArrowKeysOpenBanner = c?.ArrowKeysOpenBanner ?? true,
             ShowGuideButton = c?.ShowGuideButton ?? true,
-            SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true
+            SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true,
+            TextSize = c?.TextSize ?? "Medium"
         });
     }
 }

@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.1.12",
+        "changelog": "New Text size setting (Small, Medium or Large). The banner and the full-screen guide now use the same size, so programmes look the same in both. Medium matches the old banner, Small the old full-screen guide, and Large is about 30% bigger.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.1.12.zip",
+        "checksum": "1c160ad27300fb9413cfbf962b46b27b",
+        "timestamp": "2026-12-22T07:30:00Z"
+      },
+      {
+        "version": "1.33.1.11",
+        "changelog": "New Text size setting (Small, Medium or Large). The banner and the full-screen guide now use the same size, so programmes look the same in both. Medium matches the old banner, Small the old full-screen guide, and Large is about 30% bigger.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.1.11.zip",
+        "checksum": "1508d1fd9ff2cd2746d18717e3103255",
+        "timestamp": "2026-12-22T07:30:00Z"
+      },
+      {
         "version": "1.32.8.12",
         "changelog": "Banner details: the time and rating sit on the same line as the programme name, leaving more room for the description.",
         "targetAbi": "12.0.0.0",
