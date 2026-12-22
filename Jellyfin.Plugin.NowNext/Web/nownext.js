@@ -431,7 +431,7 @@
         '.nn-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:.25em .9em;background:rgba(255,255,255,.06)}' +
         '.nn-head>*{margin-right:.8em}.nn-head>*:last-child{margin-right:0}' +
         '.nn-logo{height:1.5em;max-width:4em;object-fit:contain}' +
-        '.nn-num{font-weight:700;opacity:.9}' +
+        '.nn-num{font-weight:700;opacity:.9}.nn-hnum{font-weight:400;opacity:.8;font-size:.9em;white-space:pre}' +
         '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
         '.nn-arrows{display:-webkit-flex;display:flex;line-height:1}' +
@@ -600,8 +600,10 @@
             img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
             head.appendChild(img);
         }
-        if (ch.ChannelNumber) { head.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
-        head.appendChild(el('span', 'nn-name', ch.Name));
+        // Name first, then the number in lighter text, like the full-screen guide's details.
+        var name = el('span', 'nn-name', ch.Name);
+        if (ch.ChannelNumber) { name.appendChild(el('span', 'nn-hnum', '  \u00B7  CH ' + ch.ChannelNumber)); }
+        head.appendChild(name);
         head.appendChild(heart(isFavourite(ch)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
@@ -1313,10 +1315,10 @@
             if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
             line.appendChild(el('b', null, t));
             line.appendChild(el('span', 'nn-fmeta', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
-                '  \u00B7  ' + (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + ' ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
+                '  \u00B7  ' + (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + '  \u00B7  ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
             det.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
         } else {
-            line.appendChild(el('b', null, (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + ' ' : '') + sel.Name));
+            line.appendChild(el('b', null, (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + '  \u00B7  ' : '') + sel.Name));
             line.appendChild(el('span', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
         }
         root.appendChild(det);
