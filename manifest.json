@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.8.12",
+        "changelog": "New Channel order setting: alphabetically (the default, ignoring channel numbers) or by channel number (channels without a number at the end). The banner and the full-screen guide both follow it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.8.12.zip",
+        "checksum": "8053219ccf9f2d9f6a1cee873063d641",
+        "timestamp": "2026-12-22T08:42:54Z"
+      },
+      {
+        "version": "1.33.8.11",
+        "changelog": "New Channel order setting: alphabetically (the default, ignoring channel numbers) or by channel number (channels without a number at the end). The banner and the full-screen guide both follow it.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.8.11.zip",
+        "checksum": "387f572b683c70bf9e75f85d2575e2b5",
+        "timestamp": "2026-12-22T08:42:54Z"
+      },
+      {
         "version": "1.33.6.12",
         "changelog": "Full-screen guide: channel numbers left off the channel list; the details at the top show the number as CH 101 before the channel name.",
         "targetAbi": "12.0.0.0",
