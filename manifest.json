@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.11.12",
+        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 \u00b7 channel name.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.11.12.zip",
+        "checksum": "2816a25a18f5c7128717c266dbe700c0",
+        "timestamp": "2026-12-22T09:19:15Z"
+      },
+      {
+        "version": "1.33.11.11",
+        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 \u00b7 channel name.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.11.11.zip",
+        "checksum": "e6f521547ba293a728dc8bceec03c8e4",
+        "timestamp": "2026-12-22T09:19:15Z"
+      },
+      {
         "version": "1.33.8.12",
         "changelog": "New Channel order setting: alphabetically (the default, ignoring channel numbers) or by channel number (channels without a number at the end). The banner and the full-screen guide both follow it.",
         "targetAbi": "12.0.0.0",
