@@ -464,10 +464,10 @@
         '.nn-fdet b{display:block;-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;font-size:1.25em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-fdet .nn-fmeta{opacity:.8;font-size:.9em;-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:1em;white-space:nowrap}' +
         '.nn-fdet .nn-ov{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;opacity:.9;font-size:.9em;line-height:1.35}' +
-        '.nn-fruler{display:-webkit-flex;display:flex;padding:.35em .6em 0;font-size:.85em;opacity:.8}' +
+        '.nn-fruler{display:-webkit-flex;display:flex;padding:.3em .6em 0;opacity:.8}' +
         '.nn-fruler .nn-fspace{-webkit-flex:0 0 12em;flex:0 0 12em;max-width:28%}' +
         '.nn-fticks{position:relative;-webkit-flex:1 1 0;flex:1 1 0;height:1.5em}' +
-        '.nn-fticks span{position:absolute;top:0;padding-left:.35em;border-left:1px solid rgba(255,255,255,.3);white-space:nowrap}' +
+        '.nn-fticks span{position:absolute;top:0;font-size:.85em;padding-left:.35em;border-left:1px solid rgba(255,255,255,.3);white-space:nowrap}' +
         '.nn-frows{-webkit-flex:1 1 0;flex:1 1 0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding:.2em .6em .4em;min-height:0}' +
         '.nn-frow{-webkit-flex:1 1 2.2em;flex:1 1 2.2em;max-height:2.7em;display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch;min-height:0;padding:.12em 0;cursor:pointer}' +
         '.nn-frow .nn-gchan{-webkit-flex:0 0 12em;flex:0 0 12em;max-width:28%;padding:0 .5em 0 .3em;border-radius:6px}' +
@@ -479,6 +479,7 @@
         '.nn-fprog.nn-fair{background:rgba(255,255,255,.17)}' +
         '.nn-fprog.nn-sel{background:#f5c518;color:#111;font-weight:700}' +
         '.nn-fprog.nn-fload{background:rgba(255,255,255,.04);left:0;right:0}' +
+        '.nn-farr{-webkit-flex:0 0 1.5em;flex:0 0 1.5em;padding:0;line-height:1;font-size:.9em;-webkit-align-self:center;align-self:center;text-align:center}.nn-farr.nn-ghide{visibility:hidden;cursor:default}' +
         '.nn-fnow{position:absolute;top:0;bottom:0;width:2px;background:#e53935;opacity:.85;pointer-events:none}' +
         '.nn-k-red{background:#d32f2f}.nn-k-green{background:#2e9d46}.nn-k-yellow{background:#f5c518;color:#111!important}.nn-k-blue{background:#1e63d6}';
 
@@ -1226,7 +1227,7 @@
             b.appendChild(el('span', 'nn-rec'));
             if (rec === 'series') { b.appendChild(el('span', 'nn-rec nn-rec2')); }
         }
-        b.appendChild(el('span', null, (start < from ? '\u2039 ' : '') + guideTitle(p, ch)));
+        b.appendChild(el('span', null, guideTitle(p, ch)));
         b.title = p.Name;
         b.onclick = function (e) {
             e.stopPropagation();
@@ -1234,6 +1235,15 @@
             state.fullTime = Math.max(start, Date.now());
             if (idx !== state.browseIndex) { showChannelAt(idx); } else { render(); }
         };
+        return b;
+    }
+
+    function fullArrow(symbol, label, delta, show) {
+        var b = el('button', 'nn-btn nn-farr' + (show ? '' : ' nn-ghide'), symbol);
+        if (show) {
+            b.title = label;
+            b.onclick = function (e) { e.stopPropagation(); fullMoveTime(delta); };
+        }
         return b;
     }
 
@@ -1296,7 +1306,9 @@
             lab.style.left = ((tt - from) / FULL_WINDOW * 100) + '%';
             ticks.appendChild(lab);
         }
+        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
         ruler.appendChild(ticks);
+        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
         root.appendChild(ruler);
 
         var rowsEl = el('div', 'nn-frows');
@@ -1319,6 +1331,9 @@
             chan.appendChild(label);
             if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
             row.appendChild(chan);
+            // Like the banner: arrows at the ends of the selected row move through time. The left one
+            // only shows once you've moved past what's on now. Other rows keep the space so they line up.
+            row.appendChild(fullArrow('\u25C0', 'Earlier', -1, r.sel && p && new Date(p.StartDate).getTime() > now));
             var track = el('div', 'nn-ftrack');
             var list = gridList(ch.Id, from, to);
             if (!list) {
@@ -1334,6 +1349,7 @@
                 track.appendChild(line);
             }
             row.appendChild(track);
+            row.appendChild(fullArrow('\u25B6', 'Later', 1, r.sel && !!p));
             row.onclick = function () { if (r.idx !== state.browseIndex) { showChannelAt(r.idx); } };
             rowsEl.appendChild(row);
         });
