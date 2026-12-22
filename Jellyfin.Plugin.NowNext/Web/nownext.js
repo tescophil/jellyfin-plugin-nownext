@@ -595,8 +595,9 @@
             grid.appendChild(el('div', 'nn-msg', 'No guide information'));
         } else {
             state.col = Math.min(state.col, list.length - 1);
-            // The selected programme always sits in the first (wide) slot; the list scrolls under it.
-            var first = state.col;
+            // The highlight moves right with the selection; once it reaches the middle slot the list
+            // scrolls under it, so the next programme is always in view.
+            var first = Math.max(0, Math.min(state.col - 1, list.length - 3));
             if (state.col >= list.length - 3) { loadMorePrograms(ch); }
             var cells = el('div', 'nn-cells');
             for (var i = first; i < Math.min(first + 3, list.length); i++) {
