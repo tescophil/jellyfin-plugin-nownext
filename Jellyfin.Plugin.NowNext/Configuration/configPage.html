@@ -25,6 +25,13 @@
                         </select>
                         <div class="fieldDescription">Text size for the banner and the full-screen guide. Programmes are the same size in both.</div>
                     </div>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="ChannelOrder" label="Channel order">
+                            <option value="Name">Alphabetically</option>
+                            <option value="Number">By channel number</option>
+                        </select>
+                        <div class="fieldDescription">The order Up and Down step through channels, in the banner and the full-screen guide.</div>
+                    </div>
                     <div class="inputContainer">
                         <input is="emby-input" type="number" id="AutoHideSeconds" min="0" max="120" label="Hide the banner after this many seconds (0 = never)" />
                     </div>
@@ -59,6 +66,7 @@
                         page.querySelector('#ShowGuideButton').checked = c.ShowGuideButton;
                         page.querySelector('#SimplifyProgrammeNames').checked = c.SimplifyProgrammeNames !== false;
                         page.querySelector('#TextSize').value = c.TextSize || 'Medium';
+                        page.querySelector('#ChannelOrder').value = c.ChannelOrder || 'Name';
                         Dashboard.hideLoadingMsg();
                     });
                 });
@@ -72,6 +80,7 @@
                         c.ShowGuideButton = page.querySelector('#ShowGuideButton').checked;
                         c.SimplifyProgrammeNames = page.querySelector('#SimplifyProgrammeNames').checked;
                         c.TextSize = page.querySelector('#TextSize').value;
+                        c.ChannelOrder = page.querySelector('#ChannelOrder').value;
                         ApiClient.updatePluginConfiguration(pluginId, c).then(Dashboard.processPluginConfigurationUpdateResult);
                     });
                     return false;

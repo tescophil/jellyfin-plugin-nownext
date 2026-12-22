@@ -37,7 +37,8 @@ public class NowNextController : ControllerBase
             ArrowKeysOpenBanner = c?.ArrowKeysOpenBanner ?? true,
             ShowGuideButton = c?.ShowGuideButton ?? true,
             SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true,
-            TextSize = c?.TextSize ?? "Medium"
+            TextSize = c?.TextSize ?? "Medium",
+            ChannelOrder = c?.ChannelOrder ?? "Name"
         });
     }
 }

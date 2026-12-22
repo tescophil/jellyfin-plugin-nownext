@@ -21,4 +21,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Text size for the banner and the full-screen guide: Small, Medium or Large.</summary>
     public string TextSize { get; set; } = "Medium";
+
+    /// <summary>Channel order in the banner and the full-screen guide: Number or Name.</summary>
+    public string ChannelOrder { get; set; } = "Name";
 }

@@ -4,7 +4,7 @@
     if (window.__nowNextLoaded) { return; }
     window.__nowNextLoaded = true;
 
-    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium' };
+    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name' };
 
     var state = {
         channels: [],
@@ -106,14 +106,36 @@
 
     function loadConfig() {
         fetch(serverBase() + '/NowNext/config').then(function (r) { return r.json(); })
-            .then(function (c) { Object.assign(cfg, c); }).catch(function () { /* keep defaults */ });
+            .then(function (c) {
+                var order = cfg.ChannelOrder;
+                Object.assign(cfg, c);
+                if (cfg.ChannelOrder !== order && state.channels.length) { resortChannels(); }
+            }).catch(function () { /* keep defaults */ });
+    }
+
+    function nameSort(a, b) {
+        return (a.Name || '').localeCompare(b.Name || '', undefined, { sensitivity: 'base', numeric: true });
     }
 
     function channelSort(a, b) {
+        // Alphabetical ignores channel numbers. Number order puts channels without a number at the end, by name.
+        if (cfg.ChannelOrder === 'Number') { return numberSort(a, b); }
+        return nameSort(a, b);
+    }
+
+    // Keeps the channel being browsed selected when the order changes.
+    function resortChannels() {
+        var browsed = state.channels[state.browseIndex];
+        state.channels.sort(channelSort);
+        if (browsed) { state.browseIndex = state.channels.indexOf(browsed); }
+        if (state.visible) { render(); }
+    }
+
+    function numberSort(a, b) {
         var na = parseFloat(a.ChannelNumber), nb = parseFloat(b.ChannelNumber);
         if (!isNaN(na) && !isNaN(nb) && na !== nb) { return na - nb; }
         if (isNaN(na) !== isNaN(nb)) { return isNaN(na) ? 1 : -1; }
-        return (a.Name || '').localeCompare(b.Name || '');
+        return nameSort(a, b);
     }
 
     function loadChannels(force) {
