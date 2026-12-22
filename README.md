@@ -23,7 +23,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
 - **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
-- **Settings page** in the dashboard: auto-hide time, show on channel change, open with the arrow keys, the guide button, and simplify programme names.
+- **Settings page** in the dashboard: text size (Small, Medium or Large, shared by the banner and the full-screen guide), auto-hide time, show on channel change, open with the arrow keys, the guide button, and simplify programme names.
 - **Easy install and updates** through Jellyfin's plugin repository, for Jellyfin 12 and 10.11.
 
 ## Screenshots
