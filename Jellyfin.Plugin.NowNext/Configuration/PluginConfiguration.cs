@@ -18,4 +18,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Shorten programme names in the guide (drop the channel name, repeats and all capitals).</summary>
     public bool SimplifyProgrammeNames { get; set; } = true;
+
+    /// <summary>Text size for the banner and the full-screen guide: Small, Medium or Large.</summary>
+    public string TextSize { get; set; } = "Medium";
 }
