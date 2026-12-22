@@ -1291,10 +1291,10 @@
             if (cfg.SimplifyProgrammeNames !== false) { t = fixCaps(t); }
             line.appendChild(el('b', null, t));
             line.appendChild(el('span', 'nn-fmeta', fmtTime(new Date(p.StartDate)) + ' \u2013 ' + fmtTime(new Date(p.EndDate)) +
-                '  \u00B7  ' + (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
+                '  \u00B7  ' + (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + ' ' : '') + sel.Name + (p.OfficialRating ? '  \u00B7  ' + p.OfficialRating : '')));
             det.appendChild(el('div', 'nn-ov', p.Overview || '\u00A0'));
         } else {
-            line.appendChild(el('b', null, (sel.ChannelNumber ? sel.ChannelNumber + ' ' : '') + sel.Name));
+            line.appendChild(el('b', null, (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + ' ' : '') + sel.Name));
             line.appendChild(el('span', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
         }
         root.appendChild(det);
@@ -1327,7 +1327,6 @@
                 chan.appendChild(el('span', 'nn-glogo'));
             }
             var label = el('div', 'nn-glabel');
-            if (ch.ChannelNumber) { label.appendChild(el('span', 'nn-num', ch.ChannelNumber)); }
             label.appendChild(el('span', 'nn-gname', ch.Name));
             chan.appendChild(label);
             if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }

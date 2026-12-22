@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.6.12",
+        "changelog": "Full-screen guide: channel numbers left off the channel list; the details at the top show the number as CH 101 before the channel name.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.6.12.zip",
+        "checksum": "feb22f60dd9ca5c554c983396a705ff1",
+        "timestamp": "2026-12-22T08:30:27Z"
+      },
+      {
+        "version": "1.33.6.11",
+        "changelog": "Full-screen guide: channel numbers left off the channel list; the details at the top show the number as CH 101 before the channel name.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.6.11.zip",
+        "checksum": "7b585be95511647192a1f8741ec4c159",
+        "timestamp": "2026-12-22T08:30:27Z"
+      },
+      {
         "version": "1.33.4.12",
         "changelog": "Full-screen guide: banner-style arrows on the selected row, no start arrows on programmes. Banner: the highlight moves right with you again.",
         "targetAbi": "12.0.0.0",
