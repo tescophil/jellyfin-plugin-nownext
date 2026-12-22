@@ -46,7 +46,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 **Full-screen TV guide.** Press the blue button (or G) to switch to the guide. Up and Down change channel, Left and Right move through the programmes, and the details of the selected programme show at the top.
 
-![Full-screen TV guide](images/tv-full-guide-v6.jpg)
+![Full-screen TV guide](images/tv-full-guide-v7.jpg)
 
 ## Controls (while Live TV is playing)
 
