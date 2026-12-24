@@ -589,13 +589,20 @@
         setTimeout(function () { t.remove(); }, 3000);
     }
 
+    // toLocaleTimeString sets up a new formatter on every call, which is slow on a TV; reuse one.
+    var timeFormat = null, dateFormat = null;
+    try {
+        timeFormat = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+        dateFormat = new Intl.DateTimeFormat([], { weekday: 'short', day: '2-digit', month: '2-digit' });
+    } catch (e) { /* fall back below */ }
+
     function fmtTime(d) {
-        return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        return timeFormat ? timeFormat.format(d) : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     }
 
     function fmtClock() {
         var d = new Date();
-        return fmtTime(d) + ' ' + d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: '2-digit' });
+        return fmtTime(d) + ' ' + (dateFormat ? dateFormat.format(d) : d.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: '2-digit' }));
     }
 
     function minutes(ms) { return Math.max(0, Math.round(ms / 60000)); }
@@ -616,9 +623,15 @@
     // guide, so programmes look the same in both. Medium is the banner's own size for the screen.
     var TEXT_SCALE = { Small: 0.66, Medium: 1, Large: 1.3 };
 
+    // Reading the computed size forces the browser to lay out the page, which is slow on a TV,
+    // so only do it again when something that affects it has changed.
+    var textSizeKey = '';
     function applyTextSize() {
         if (!root) { return; }
         var scale = TEXT_SCALE[cfg.TextSize] || 1;
+        var key = scale + '|' + window.innerWidth + 'x' + window.innerHeight + '|' + root.className;
+        if (key === textSizeKey) { return; }
+        textSizeKey = key;
         root.style.fontSize = '';
         if (scale === 1) { return; }
         root.style.fontSize = (parseFloat(window.getComputedStyle(root).fontSize) * scale).toFixed(2) + 'px';
@@ -828,7 +841,15 @@
         return null;
     }
 
+    // Working out the short name is the slowest part of drawing a programme, so each
+    // programme remembers its own (per channel and setting).
     function guideTitle(p, ch) {
+        var key = (ch ? ch.Id : '') + '|' + (cfg.SimplifyProgrammeNames !== false);
+        if (p.nnTitleKey !== key) { p.nnTitle = makeGuideTitle(p, ch); p.nnTitleKey = key; }
+        return p.nnTitle;
+    }
+
+    function makeGuideTitle(p, ch) {
         if (cfg.SimplifyProgrammeNames === false) { return (p.Name || '') + (p.EpisodeTitle ? ': ' + p.EpisodeTitle : ''); }
         var name = p.Name || '';
         var text = name;
@@ -1204,9 +1225,14 @@
         return out.sort(function (a, b) { return new Date(a.StartDate) - new Date(b.StartDate); });
     }
 
+    var rowFontKey = '', rowFontPx = 20;
     function fullRowCount() {
         applyTextSize();
-        var fontPx = parseFloat(window.getComputedStyle(root).fontSize) || 20;
+        if (rowFontKey !== textSizeKey) {
+            rowFontPx = parseFloat(window.getComputedStyle(root).fontSize) || 20;
+            rowFontKey = textSizeKey;
+        }
+        var fontPx = rowFontPx;
         var n = Math.floor((window.innerHeight * 0.89 - fontPx * 11.3) / (fontPx * 2.2));
         if (n % 2 === 0) { n--; }
         var total = state.channels.length;
@@ -1328,6 +1354,74 @@
         return b;
     }
 
+    var fullRowCache = {};
+
+    // A changing stamp for the guide data a row shows, so a reused row is redrawn when it reloads.
+    function gridStamp(id, from, to) {
+        var out = '';
+        for (var b = Math.floor(from / BLOCK); b <= Math.floor((to - 1) / BLOCK); b++) {
+            var c = gridCache[gridKey(id, b)];
+            if (!c || Date.now() - c.at >= 10 * 60 * 1000) { gridQueueLoad(id, b); }
+            out += (c ? c.at : 0) + ',';
+        }
+        return out;
+    }
+
+    function fullRow(r, p, from, to, now) {
+        var ch = r.ch;
+        var row = el('div', 'nn-frow' + (r.sel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
+        var chan = el('div', 'nn-gchan');
+        if (ch.ImageTags && ch.ImageTags.Primary) {
+            var img = el('img', 'nn-glogo');
+            img.alt = '';
+            img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
+            chan.appendChild(img);
+        } else {
+            chan.appendChild(el('span', 'nn-glogo'));
+        }
+        var label = el('div', 'nn-glabel');
+        label.appendChild(el('span', 'nn-gname', ch.Name));
+        chan.appendChild(label);
+        if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
+        row.appendChild(chan);
+        // Like the banner: arrows at the ends of the selected row move through time. The left one
+        // only shows once you've moved past what's on now. Other rows keep the space so they line up.
+        row.appendChild(fullArrow('\u25C0', 'Earlier', -1, r.sel && p && new Date(p.StartDate).getTime() > now));
+        var track = el('div', 'nn-ftrack');
+        var list = gridList(ch.Id, from, to);
+        if (!list) {
+            track.appendChild(el('div', 'nn-fprog nn-fload', '\u2026'));
+        } else if (!list.length) {
+            track.appendChild(el('div', 'nn-fprog nn-fload', 'No guide information'));
+        } else {
+            list.forEach(function (x) { track.appendChild(fullBlock(x, ch, r.idx, r.sel && p && x.Id === p.Id, from, to)); });
+        }
+        if (now >= from && now < to) {
+            var line = el('div', 'nn-fnow');
+            line.style.left = ((now - from) / FULL_WINDOW * 100) + '%';
+            track.appendChild(line);
+        }
+        row.appendChild(track);
+        row.appendChild(fullArrow('\u25B6', 'Later', 1, r.sel && !!p));
+        row.onclick = function () { if (r.idx !== state.browseIndex) { showChannelAt(r.idx); } };
+        return row;
+    }
+
+    function fullRuler(from, to) {
+        var ruler = el('div', 'nn-fruler');
+        ruler.appendChild(el('div', 'nn-fspace'));
+        var ticks = el('div', 'nn-fticks');
+        for (var tt = from; tt < to; tt += HALF_HOUR) {
+            var lab = el('span', null, fmtTime(new Date(tt)));
+            lab.style.left = ((tt - from) / FULL_WINDOW * 100) + '%';
+            ticks.appendChild(lab);
+        }
+        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
+        ruler.appendChild(ticks);
+        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
+        return ruler;
+    }
+
     function renderFull() {
         var sel = browsedChannel();
         if (!sel) { return; }
@@ -1339,8 +1433,40 @@
             fullKeepInView(p);
         }
         var from = state.fullStart, to = from + FULL_WINDOW;
-        root.textContent = '';
+        var parts = fullParts, next = {}, nodes = [];
+        // The header, time ruler and footer rarely change while moving, so they are kept and reused.
+        var reuse = function (name, key, build) {
+            var hit = parts[name];
+            var node = hit && hit.key === key ? hit.node : build();
+            next[name] = { key: key, node: node };
+            if (node) { nodes.push(node); }
+            return node;
+        };
 
+        reuse('head', fmtClock() + '|' + isFavourite(sel), function () { return fullHead(sel); });
+        renderFullBody(sel, p, from, to, now, reuse, nodes);
+        fullParts = next;
+        placeChildren(root, nodes);
+    }
+
+    // Puts exactly these nodes in parent, in order, touching only what changed, so the browser
+    // only has to lay out the parts that are new.
+    function placeChildren(parent, nodes) {
+        // Take out what's no longer wanted first, so the rest don't all shift one by one.
+        for (var c = parent.firstChild; c;) {
+            var nextSibling = c.nextSibling;
+            if (nodes.indexOf(c) === -1) { parent.removeChild(c); }
+            c = nextSibling;
+        }
+        for (var i = 0; i < nodes.length; i++) {
+            if (parent.childNodes[i] !== nodes[i]) { parent.insertBefore(nodes[i], parent.childNodes[i] || null); }
+        }
+        while (parent.childNodes.length > nodes.length) { parent.removeChild(parent.lastChild); }
+    }
+
+    var fullParts = {};
+
+    function fullHead(sel) {
         var head = el('div', 'nn-head');
         var arrows = el('div', 'nn-arrows');
         var upBtn = el('button', 'nn-btn', '\u25B2');
@@ -1359,8 +1485,10 @@
         close.title = 'Close';
         close.onclick = hide;
         head.appendChild(close);
-        root.appendChild(head);
+        return head;
+    }
 
+    function renderFullBody(sel, p, from, to, now, reuse, nodes) {
         // The details are always shown: the name with its time and channel on one line,
         // leaving two lines for the description.
         var det = el('div', 'nn-fdet');
@@ -1377,76 +1505,42 @@
             line.appendChild(el('b', null, (sel.ChannelNumber ? 'CH ' + sel.ChannelNumber + '  \u00B7  ' : '') + sel.Name));
             line.appendChild(el('span', 'nn-fmeta', gridList(sel.Id, from, to, false) ? 'No guide information' : 'Loading\u2026'));
         }
-        root.appendChild(det);
+        nodes.push(det);
 
-        var ruler = el('div', 'nn-fruler');
-        ruler.appendChild(el('div', 'nn-fspace'));
-        var ticks = el('div', 'nn-fticks');
-        for (var tt = from; tt < to; tt += HALF_HOUR) {
-            var lab = el('span', null, fmtTime(new Date(tt)));
-            lab.style.left = ((tt - from) / FULL_WINDOW * 100) + '%';
-            ticks.appendChild(lab);
-        }
-        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
-        ruler.appendChild(ticks);
-        ruler.appendChild(el('div', 'nn-farr nn-ghide'));
-        root.appendChild(ruler);
+        reuse('ruler', from, function () { return fullRuler(from, to); });
 
-        var rowsEl = el('div', 'nn-frows');
+        var rowsEl = reuse('rows', 'rows', function () { return el('div', 'nn-frows'); });
+        var rowNodes = [];
         var n = fullRowCount();
+        var minute = Math.floor(now / 30000), keep = {};
         rowChannels(n).forEach(function (r) {
-            var ch = r.ch;
-            var row = el('div', 'nn-frow' + (r.sel ? ' nn-gsel' : '') + (ch.Id === state.currentChannelId ? ' nn-gcur' : ''));
-            var chan = el('div', 'nn-gchan');
-            if (ch.ImageTags && ch.ImageTags.Primary) {
-                var img = el('img', 'nn-glogo');
-                img.alt = '';
-                img.src = serverBase() + '/Items/' + ch.Id + '/Images/Primary?maxHeight=80&tag=' + ch.ImageTags.Primary;
-                chan.appendChild(img);
-            } else {
-                chan.appendChild(el('span', 'nn-glogo'));
+            // Moving up or down only changes two rows (the old and new selection, plus the one that
+            // scrolls in), so the others are reused as they are instead of being drawn again.
+            var key = null;
+            if (!r.sel) {
+                key = [r.ch.Id, r.idx, from, minute, gridStamp(r.ch.Id, from, to), isFavourite(r.ch), r.ch.Id === state.currentChannelId].join('|');
+                var hit = fullRowCache[key];
+                if (hit) { keep[key] = hit; rowNodes.push(hit); return; }
             }
-            var label = el('div', 'nn-glabel');
-            label.appendChild(el('span', 'nn-gname', ch.Name));
-            chan.appendChild(label);
-            if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
-            row.appendChild(chan);
-            // Like the banner: arrows at the ends of the selected row move through time. The left one
-            // only shows once you've moved past what's on now. Other rows keep the space so they line up.
-            row.appendChild(fullArrow('\u25C0', 'Earlier', -1, r.sel && p && new Date(p.StartDate).getTime() > now));
-            var track = el('div', 'nn-ftrack');
-            var list = gridList(ch.Id, from, to);
-            if (!list) {
-                track.appendChild(el('div', 'nn-fprog nn-fload', '\u2026'));
-            } else if (!list.length) {
-                track.appendChild(el('div', 'nn-fprog nn-fload', 'No guide information'));
-            } else {
-                list.forEach(function (x) { track.appendChild(fullBlock(x, ch, r.idx, r.sel && p && x.Id === p.Id, from, to)); });
-            }
-            if (now >= from && now < to) {
-                var line = el('div', 'nn-fnow');
-                line.style.left = ((now - from) / FULL_WINDOW * 100) + '%';
-                track.appendChild(line);
-            }
-            row.appendChild(track);
-            row.appendChild(fullArrow('\u25B6', 'Later', 1, r.sel && !!p));
-            row.onclick = function () { if (r.idx !== state.browseIndex) { showChannelAt(r.idx); } };
-            rowsEl.appendChild(row);
+            var row = fullRow(r, p, from, to, now);
+            if (key) { keep[key] = row; }
+            rowNodes.push(row);
         });
-        root.appendChild(rowsEl);
+        fullRowCache = keep;
+        placeChildren(rowsEl, rowNodes);
 
-        root.appendChild(footer(okHint(sel, p), false));
+        reuse('foot', okHint(sel, p) + '|' + nextFormatLabel(), function () { return footer(okHint(sel, p), false); });
 
-        // Quietly fetch the pages above and below, and the next hours, so moving around is instant.
+        // Quietly fetch two pages above and below, and the next hours, so moving around is instant.
         clearTimeout(renderFull.ahead);
         renderFull.ahead = setTimeout(function () {
             if (!state.visible || !state.full) { return; }
             var total = state.channels.length, half = (n - 1) / 2;
-            for (var k = -half - n; k <= half + n; k++) {
+            for (var k = -half - 2 * n; k <= half + 2 * n; k++) {
                 var c = state.channels[(((state.browseIndex + k) % total) + total) % total];
                 gridList(c.Id, from, to + HALF_HOUR * 4);
             }
-        }, 600);
+        }, 300);
     }
 
     function moveChannel(delta) {
