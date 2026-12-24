@@ -1253,7 +1253,9 @@
         var ch = browsedChannel();
         if (!ch) { return null; }
         var t = Math.max(state.fullTime, Date.now());
-        var list = gridList(ch.Id, t - 1, t + BLOCK);
+        // Only look as far as the screen shows: reaching into the next six hours made the selection
+        // (and its yellow highlight) wait for listings that weren't needed yet.
+        var list = gridList(ch.Id, t - 1, Math.max(t + 1, state.fullStart + FULL_WINDOW));
         if (!list || !list.length) { return null; }
         for (var i = 0; i < list.length; i++) {
             if (new Date(list[i].EndDate).getTime() > t) { return list[i]; }
@@ -1389,10 +1391,11 @@
         row.appendChild(fullArrow('\u25C0', 'Earlier', -1, r.sel && p && new Date(p.StartDate).getTime() > now));
         var track = el('div', 'nn-ftrack');
         var list = gridList(ch.Id, from, to);
+        // The selected row keeps its yellow highlight even while its listings are still loading.
         if (!list) {
-            track.appendChild(el('div', 'nn-fprog nn-fload', '\u2026'));
+            track.appendChild(el('div', 'nn-fprog nn-fload' + (r.sel ? ' nn-sel' : ''), r.sel ? 'Loading\u2026' : '\u2026'));
         } else if (!list.length) {
-            track.appendChild(el('div', 'nn-fprog nn-fload', 'No guide information'));
+            track.appendChild(el('div', 'nn-fprog nn-fload' + (r.sel ? ' nn-sel' : ''), 'No guide information'));
         } else {
             list.forEach(function (x) { track.appendChild(fullBlock(x, ch, r.idx, r.sel && p && x.Id === p.Id, from, to)); });
         }
@@ -1531,7 +1534,12 @@
 
         reuse('foot', okHint(sel, p) + '|' + nextFormatLabel(), function () { return footer(okHint(sel, p), false); });
 
-        // Quietly fetch two pages above and below, and the next hours, so moving around is instant.
+        // Straight away, ask for the page above and below (only what isn't loaded or on its way),
+        // so even fast scrolling finds its listings ready. Then, once it settles, two pages either side.
+        var total0 = state.channels.length, half0 = (n - 1) / 2;
+        for (var k0 = -half0 - n; k0 <= half0 + n; k0++) {
+            gridStamp(state.channels[(((state.browseIndex + k0) % total0) + total0) % total0].Id, from, to);
+        }
         clearTimeout(renderFull.ahead);
         renderFull.ahead = setTimeout(function () {
             if (!state.visible || !state.full) { return; }

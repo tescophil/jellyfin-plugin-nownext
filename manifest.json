@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.17.12",
+        "changelog": "Full-screen guide: the yellow highlight stays on screen when scrolling fast (it no longer waits for later listings), and a row that is still loading stays highlighted.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.17.12.zip",
+        "checksum": "9e2acc36db172cdac8605245ff81e973",
+        "timestamp": "2026-12-24T12:56:39Z"
+      },
+      {
+        "version": "1.33.17.11",
+        "changelog": "Full-screen guide: the yellow highlight stays on screen when scrolling fast (it no longer waits for later listings), and a row that is still loading stays highlighted.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.17.11.zip",
+        "checksum": "6d3730a7ccdf364f3245b76636f3ece3",
+        "timestamp": "2026-12-24T12:56:39Z"
+      },
+      {
         "version": "1.33.15.12",
         "changelog": "Faster scrolling in the full-screen guide: each key press only redraws what changes instead of the whole guide, and more channels are loaded ahead.",
         "targetAbi": "12.0.0.0",
