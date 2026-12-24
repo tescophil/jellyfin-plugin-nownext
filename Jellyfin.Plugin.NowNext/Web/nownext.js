@@ -138,17 +138,72 @@
         return nameSort(a, b);
     }
 
-    function loadChannels(force) {
-        if (!force && state.channels.length && Date.now() - state.channelsLoadedAt < 10 * 60 * 1000) {
-            return Promise.resolve(state.channels);
-        }
-        return request('GET', '/LiveTv/Channels', {
-            userId: creds().userId, enableImages: true, imageTypeLimit: 1, enableUserData: true, enableTotalRecordCount: false
+    // The channel list is kept between page loads (trimmed to what the guide uses), so the banner
+    // can open straight away. Once we have a list, it is never waited for again: a stale one is
+    // used as it is and refreshed in the background.
+    var CHANNEL_CACHE_KEY = 'nownext.channels';
+    var channelsRequest = null;
+
+    function channelCacheOwner() {
+        var c = creds();
+        return serverBase() + '|' + (c.userId || '');
+    }
+
+    function slimChannel(c) {
+        var out = { Id: c.Id, Name: c.Name, ChannelNumber: c.ChannelNumber };
+        if (c.ImageTags && c.ImageTags.Primary) { out.ImageTags = { Primary: c.ImageTags.Primary }; }
+        if (c.UserData && c.UserData.IsFavorite) { out.UserData = { IsFavorite: true }; }
+        return out;
+    }
+
+    function restoreChannels() {
+        if (state.channels.length) { return; }
+        try {
+            var saved = JSON.parse(localStorage.getItem(CHANNEL_CACHE_KEY) || 'null');
+            if (saved && saved.owner === channelCacheOwner() && saved.list && saved.list.length) {
+                state.channels = saved.list.sort(channelSort);
+                state.channelsLoadedAt = 0; // refresh as soon as it's used
+            }
+        } catch (e) { /* ignore */ }
+    }
+
+    function saveChannels() {
+        try {
+            localStorage.setItem(CHANNEL_CACHE_KEY, JSON.stringify({ owner: channelCacheOwner(), list: state.channels.map(slimChannel) }));
+        } catch (e) { /* storage full or blocked: just don't keep it */ }
+    }
+
+    function fetchChannels() {
+        if (channelsRequest) { return channelsRequest; }
+        channelsRequest = request('GET', '/LiveTv/Channels', {
+            // addCurrentProgram=false matters: otherwise the server looks up what's on for every
+            // channel, which takes seconds with hundreds of channels. We load programmes ourselves.
+            userId: creds().userId, enableImages: true, imageTypeLimit: 1, enableUserData: true,
+            enableTotalRecordCount: false, addCurrentProgram: false
         }).then(function (res) {
+            var browsed = state.channels[state.browseIndex];
             state.channels = (res.Items || []).slice().sort(channelSort);
             state.channelsLoadedAt = Date.now();
+            if (browsed) {
+                var i = indexOfChannel(browsed.Id, -1);
+                if (i >= 0) { state.browseIndex = i; }
+            }
+            saveChannels();
             return state.channels;
-        });
+        }).then(function (list) { channelsRequest = null; return list; },
+            function (err) { channelsRequest = null; throw err; });
+        return channelsRequest;
+    }
+
+    function loadChannels(force) {
+        restoreChannels();
+        if (state.channels.length && !force) {
+            if (Date.now() - state.channelsLoadedAt > 10 * 60 * 1000) {
+                fetchChannels().then(function () { if (state.visible) { render(); } }).catch(function () { /* keep the old list */ });
+            }
+            return Promise.resolve(state.channels);
+        }
+        return fetchChannels();
     }
 
     function loadPrograms(channelId) {
@@ -890,11 +945,11 @@
         showChannelAt.warm = setTimeout(function () { loadProgramsBulk(ids); }, 150);
     }
 
-    function indexOfChannel(id) {
+    function indexOfChannel(id, missing) {
         for (var i = 0; i < state.channels.length; i++) {
             if (state.channels[i].Id === id) { return i; }
         }
-        return 0;
+        return missing === undefined ? 0 : missing;
     }
 
     // The format (banner, half-screen guide or full-screen guide) stays as the user last chose it, on this device.
@@ -985,6 +1040,7 @@
         var on = !isFavourite(ch);
         ch.UserData = ch.UserData || {};
         ch.UserData.IsFavorite = on;
+        saveChannels();
         bumpHide();
         render();
         setFavourite(ch, on).then(function () {
@@ -1727,9 +1783,25 @@
         }
     }
 
+    // While Live TV plays, keep the channel list and the programmes around the current channel
+    // fresh, so pressing a key shows the banner with no waiting. Both only fetch when stale.
+    function warmUp() {
+        if (state.visible || !liveTvPlaying()) { return; }
+        loadChannels().then(function () {
+            var n = state.channels.length, at = indexOfChannel(state.currentChannelId, -1);
+            if (!n || at < 0) { return; }
+            var ids = [];
+            for (var d = -5; d <= 5; d++) {
+                var ch = state.channels[(((at + d) % n) + n) % n];
+                if (ids.indexOf(ch.Id) === -1) { ids.push(ch.Id); }
+            }
+            loadProgramsBulk(ids);
+        }).catch(function () { /* not signed in or no Live TV */ });
+    }
+
     function tick() {
         if (videoPlaying()) {
-            refreshSession().then(ensureOsdButton);
+            refreshSession().then(function (sess) { ensureOsdButton(); warmUp(); return sess; });
             dropEnded();
             if (state.visible) { render(); }
         } else {
