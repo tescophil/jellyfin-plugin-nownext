@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.33.15.12",
+        "changelog": "Faster scrolling in the full-screen guide: each key press only redraws what changes instead of the whole guide, and more channels are loaded ahead.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.15.12.zip",
+        "checksum": "ca6116bf004a86698071994dbad4d65b",
+        "timestamp": "2026-12-24T12:33:40Z"
+      },
+      {
+        "version": "1.33.15.11",
+        "changelog": "Faster scrolling in the full-screen guide: each key press only redraws what changes instead of the whole guide, and more channels are loaded ahead.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.15.11.zip",
+        "checksum": "65d1ec8556bc5f467f605cadaf1ae8a5",
+        "timestamp": "2026-12-24T12:33:40Z"
+      },
+      {
         "version": "1.33.13.12",
         "changelog": "Faster with hundreds of channels: the banner and guide open straight away instead of waiting for the channel list to reload every 10 minutes. The list is refreshed in the background and kept between app restarts.",
         "targetAbi": "12.0.0.0",
