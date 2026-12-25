@@ -1061,12 +1061,13 @@
         try { window.localStorage.setItem('nownext.' + name, value); } catch (e) { /* ignore */ }
     }
 
-    // Works out which channels are listed. keepId: a channel that stays listed whatever it is, so that a channel
-    // just taken out of the favourites doesn't vanish from under the selection.
+    // Works out which channels are listed. With only the favourites, the channel being watched is listed too, so that
+    // the banner and the guide start on it. keepId: another channel that stays listed whatever it is, so that one just
+    // taken out of the favourites doesn't vanish from under the selection.
     function listChannels(keepId) {
         var only = null;
         if (stored('favourites') === '1') {
-            only = state.allChannels.filter(function (c) { return isFavourite(c) || c.Id === keepId; });
+            only = state.allChannels.filter(function (c) { return isFavourite(c) || c.Id === state.currentChannelId || c.Id === keepId; });
         }
         state.favOnly = !!(only && only.some(isFavourite));
         state.channels = state.favOnly ? only : state.allChannels;
@@ -1111,7 +1112,13 @@
         // Changing channel while the details are showing keeps them showing.
         if (state.visible && state.info) { withInfo = true; }
         // Watching a channel from the full-screen guide keeps the guide open, as it is.
-        if (auto && state.visible && state.full) { render(); return Promise.resolve(); }
+        if (auto && state.visible && state.full) {
+            var browsed = browsedChannel();
+            listChannels(browsed && browsed.Id);
+            state.browseIndex = indexOfChannel(browsed && browsed.Id);
+            render();
+            return Promise.resolve();
+        }
         var f = format();
         // The full-screen guide only opens when asked for; a channel change shows the banner.
         if (f === 'full' && !auto) { return openFull(channelId, withInfo); }

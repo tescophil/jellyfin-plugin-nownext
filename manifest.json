@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.35.1.12",
+        "changelog": "Favourites only: the channel you're watching stays in the list even when it isn't a favourite, so the banner and the full-screen guide start on it.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.1.12.zip",
+        "checksum": "5e025301696d77ec627d6a560da29a28",
+        "timestamp": "2026-12-25T12:10:50Z"
+      },
+      {
+        "version": "1.35.1.11",
+        "changelog": "Favourites only: the channel you're watching stays in the list even when it isn't a favourite, so the banner and the full-screen guide start on it.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.1.11.zip",
+        "checksum": "4b44be83281d2e8fd9aef42862c1703f",
+        "timestamp": "2026-12-25T12:10:50Z"
+      },
+      {
         "version": "1.35.0.12",
         "changelog": "CC badge: shows which channels have subtitles, next to the heart in the banner and after the channel name in the full-screen guide. Works for Pluto TV channels, with the Pluto TV plugin 1.2.20 or later; badges fill in as its daily check sees words in a channel's subtitles.",
         "targetAbi": "12.0.0.0",
