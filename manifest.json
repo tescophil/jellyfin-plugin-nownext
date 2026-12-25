@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.34.1.12",
+        "changelog": "Subtitle timing with any remote: turning subtitles on (yellow) shows a timing bar for a few seconds, and Left delays them while Right brings them forward. The - and + now work that way round too: - delays, + advances. Each TV keeps its own timing; one already set stays as it was, with the sign the other way round.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.34.1.12.zip",
+        "checksum": "d10598b7bb022bd805abbee90c4a21fb",
+        "timestamp": "2026-12-25T11:40:28Z"
+      },
+      {
+        "version": "1.34.1.11",
+        "changelog": "Subtitle timing with any remote: turning subtitles on (yellow) shows a timing bar for a few seconds, and Left delays them while Right brings them forward. The - and + now work that way round too: - delays, + advances. Each TV keeps its own timing; one already set stays as it was, with the sign the other way round.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.34.1.11.zip",
+        "checksum": "38308e9f98742511db4af25c5337e62b",
+        "timestamp": "2026-12-25T11:40:28Z"
+      },
+      {
         "version": "1.34.0.12",
         "changelog": "Subtitles on live channels: the yellow button turns them on and off (Pluto TV channels, with the Pluto TV plugin 1.2.19 or later). The green button lists only your favourites, in the banner and the full-screen guide. These replace the jumps to the next and previous favourite. With a few channels listed, the full-screen guide shows them all.",
         "targetAbi": "12.0.0.0",
