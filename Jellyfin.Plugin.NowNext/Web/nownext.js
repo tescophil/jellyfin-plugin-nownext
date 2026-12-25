@@ -193,10 +193,34 @@
                 if (i >= 0) { state.browseIndex = i; }
             }
             saveChannels();
+            loadSubtitled();
             return state.channels;
         }).then(function (list) { channelsRequest = null; return list; },
             function (err) { channelsRequest = null; throw err; });
         return channelsRequest;
+    }
+
+    // The channels with subtitles, from the TV plugins by way of the server. Kept between page loads too.
+    var subtitled = null;
+
+    function hasSubs(ch) {
+        if (!subtitled) {
+            subtitled = {};
+            (stored('subtitled') || '').split(',').forEach(function (id) { if (id) { subtitled[id] = true; } });
+        }
+        return !!(ch && subtitled[ch.Id]);
+    }
+
+    function setSubtitled(ids) {
+        subtitled = {};
+        ids.forEach(function (id) { subtitled[id] = true; });
+        store('subtitled', ids.join(','));
+        if (state.visible) { render(); }
+    }
+
+    function loadSubtitled() {
+        request('GET', '/NowNext/SubtitledChannels').then(function (ids) { setSubtitled(ids || []); })
+            .catch(function () { /* keep what we have */ });
     }
 
     function loadChannels(force) {
@@ -535,6 +559,9 @@
         '.nn-heart{opacity:1;padding:0 .1em;line-height:0}.nn-heart svg{width:1.25em;height:1.25em;display:block}' +
         '.nn-h-red{fill:#e53935;stroke:#ff8a80;stroke-width:.6}' +
         '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
+        '.nn-cc{height:1.35em;width:1.575em;-webkit-flex:0 0 auto;flex:0 0 auto;display:block}.nn-c-box{fill:#e8edf6}' +
+        '.nn-c-letters{fill:none;stroke:rgba(255,255,255,.2);stroke-width:2.1;stroke-linecap:round}.nn-cc-on .nn-c-letters{stroke:#12203f}' +
+        '.nn-gchan .nn-cc{height:1.05em;width:1.225em;margin-left:.4em}' +
         '.nn-foot span b.nn-key{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:3px;margin-right:.4em}' +
         '.nn-foot .nn-click{cursor:pointer}' +
         '.nn-foot b.nn-fkey{cursor:pointer;padding:0 .12em;margin-right:.1em}.nn-foot b.nn-fkey:hover,.nn-foot .nn-click:hover{opacity:1;color:#fff}' +
@@ -687,6 +714,7 @@
         head.appendChild(name);
         if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(ch)));
+        head.appendChild(ccBadge(hasSubs(ch)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
         close.title = 'Close';
@@ -785,6 +813,28 @@
         b.appendChild(svg);
         b.onclick = function () { toggleFavourite(); };
         return b;
+    }
+
+    // "CC" when the channel has subtitles; pressed into the bar, like the empty heart, when it has none.
+    function ccBadge(on) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 28 24');
+        svg.setAttribute('class', 'nn-cc' + (on ? ' nn-cc-on' : ''));
+        var draw = function (d, cls, move) {
+            var path = document.createElementNS(ns, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('class', cls);
+            if (move) { path.setAttribute('transform', move); }
+            svg.appendChild(path);
+        };
+        var box = 'M5 4h18a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z';
+        if (on) { draw(box, 'nn-c-box'); } else { draw(box, 'nn-h-lip', 'translate(0 1)'); draw(box, 'nn-h-hole'); }
+        draw('M12.3 9.9a3 3 0 1 0 0 4.2M21.3 9.9a3 3 0 1 0 0 4.2', 'nn-c-letters');
+        var title = document.createElementNS(ns, 'title');
+        title.textContent = on ? 'Subtitles: press yellow' : 'No subtitles seen';
+        svg.appendChild(title);
+        return svg;
     }
 
     /* ---------- Shorter programme names ----------
@@ -1443,6 +1493,7 @@
         label.appendChild(el('span', 'nn-gname', ch.Name));
         chan.appendChild(label);
         if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
+        if (hasSubs(ch)) { chan.appendChild(ccBadge(true)); }
         row.appendChild(chan);
         // Like the banner: arrows at the ends of the selected row move through time. The left one
         // only shows once you've moved past what's on now. Other rows keep the space so they line up.
@@ -1504,7 +1555,7 @@
             return node;
         };
 
-        reuse('head', fmtClock() + '|' + isFavourite(sel) + '|' + state.favOnly, function () { return fullHead(sel); });
+        reuse('head', fmtClock() + '|' + isFavourite(sel) + '|' + hasSubs(sel) + '|' + state.favOnly, function () { return fullHead(sel); });
         renderFullBody(sel, p, from, to, now, reuse, nodes);
         fullParts = next;
         placeChildren(root, nodes);
@@ -1542,6 +1593,7 @@
         head.appendChild(el('span', 'nn-name', 'TV Guide'));
         if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(sel)));
+        head.appendChild(ccBadge(hasSubs(sel)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
         close.title = 'Close';
@@ -1580,7 +1632,7 @@
             // scrolls in), so the others are reused as they are instead of being drawn again.
             var key = null;
             if (!r.sel) {
-                key = [r.ch.Id, r.idx, from, minute, gridStamp(r.ch.Id, from, to), isFavourite(r.ch), r.ch.Id === state.currentChannelId].join('|');
+                key = [r.ch.Id, r.idx, from, minute, gridStamp(r.ch.Id, from, to), isFavourite(r.ch), hasSubs(r.ch), r.ch.Id === state.currentChannelId].join('|');
                 var hit = fullRowCache[key];
                 if (hit) { keep[key] = hit; rowNodes.push(hit); return; }
             }
@@ -2115,6 +2167,10 @@
                 // Loading comes in bursts: the smallest difference seen is the nearest to the truth.
                 var offset = subs.edge - loaded;
                 if (subs.edgeOffset === null || offset < subs.edgeOffset) { subs.edgeOffset = offset; }
+            }
+            if ((r.cues || []).length && state.currentChannelId && !hasSubs({ Id: state.currentChannelId })) {
+                // Seen for ourselves before the plugin's daily check did.
+                setSubtitled(Object.keys(subtitled).concat(state.currentChannelId));
             }
             (r.cues || []).forEach(function (c) {
                 for (var i = 0; i < subs.cues.length; i++) {
