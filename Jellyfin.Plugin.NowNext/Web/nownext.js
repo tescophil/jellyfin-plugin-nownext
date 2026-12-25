@@ -200,26 +200,38 @@
         return channelsRequest;
     }
 
-    // The channels with subtitles, from the TV plugins by way of the server. Kept between page loads too.
+    // The channels with subtitles, from the TV plugins by way of the server: 2 when words were seen, 1 when the channel
+    // only says that it has them. Kept between page loads too, as "id" and "~id".
     var subtitled = null;
 
     function hasSubs(ch) {
         if (!subtitled) {
             subtitled = {};
-            (stored('subtitled') || '').split(',').forEach(function (id) { if (id) { subtitled[id] = true; } });
+            (stored('subtitled') || '').split(',').forEach(function (id) {
+                if (id) { subtitled[id.replace('~', '')] = id.charAt(0) === '~' ? 1 : 2; }
+            });
         }
-        return !!(ch && subtitled[ch.Id]);
+        return ch && subtitled[ch.Id] || 0;
     }
 
-    function setSubtitled(ids) {
+    function setSubtitled(seen, listed) {
         subtitled = {};
-        ids.forEach(function (id) { subtitled[id] = true; });
-        store('subtitled', ids.join(','));
+        listed.forEach(function (id) { subtitled[id] = 1; });
+        seen.forEach(function (id) { subtitled[id] = 2; });
+        store('subtitled', Object.keys(subtitled).map(function (id) { return (subtitled[id] === 1 ? '~' : '') + id; }).join(','));
         if (state.visible) { render(); }
     }
 
+    var subtitledAt = 0;
+
+    // The TV plugins learn which channels have subtitles as they refresh, so look again when the guide opens.
+    function freshSubtitled() {
+        if (Date.now() - subtitledAt > 30000) { loadSubtitled(); }
+    }
+
     function loadSubtitled() {
-        request('GET', '/NowNext/SubtitledChannels').then(function (ids) { setSubtitled(ids || []); })
+        subtitledAt = Date.now();
+        request('GET', '/NowNext/SubtitledChannels').then(function (r) { setSubtitled(r && r.seen || [], r && r.listed || []); })
             .catch(function () { /* keep what we have */ });
     }
 
@@ -562,6 +574,7 @@
         '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
         '.nn-cc{height:1.35em;width:1.575em;-webkit-flex:0 0 auto;flex:0 0 auto;display:block}.nn-c-box{fill:#f5c518}' +
         '.nn-c-letters{fill:none;stroke:rgba(255,255,255,.2);stroke-width:2.1;stroke-linecap:round}.nn-cc-on .nn-c-letters{stroke:#111}' +
+        '.nn-cc-listed .nn-c-box{fill:none;stroke:#f5c518;stroke-width:1.8;stroke-dasharray:3.6 2.4}.nn-cc-listed .nn-c-letters{stroke:#f5c518}' +
         '.nn-gchan .nn-cc{height:1.05em;width:1.225em;margin-left:.4em}' +
         '.nn-foot span b.nn-key{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:3px;margin-right:.4em}' +
         '.nn-foot .nn-click{cursor:pointer}' +
@@ -815,12 +828,12 @@
         return b;
     }
 
-    // "CC" when the channel has subtitles; pressed into the bar, like the empty heart, when it has none.
+    // "CC" when the channel has subtitles (2), dashed when it only says so (1); pressed into the bar, like the empty heart, when it has none.
     function ccBadge(on) {
         var ns = 'http://www.w3.org/2000/svg';
         var svg = document.createElementNS(ns, 'svg');
         svg.setAttribute('viewBox', '0 0 28 24');
-        svg.setAttribute('class', 'nn-cc' + (on ? ' nn-cc-on' : ''));
+        svg.setAttribute('class', 'nn-cc' + (on ? on === 1 ? ' nn-cc-listed' : ' nn-cc-on' : ''));
         var draw = function (d, cls, move) {
             var path = document.createElementNS(ns, 'path');
             path.setAttribute('d', d);
@@ -832,7 +845,7 @@
         if (on) { draw(box, 'nn-c-box'); } else { draw(box, 'nn-h-lip', 'translate(0 1)'); draw(box, 'nn-h-hole'); }
         draw('M12.3 9.9a3 3 0 1 0 0 4.2M21.3 9.9a3 3 0 1 0 0 4.2', 'nn-c-letters');
         var title = document.createElementNS(ns, 'title');
-        title.textContent = on ? 'Subtitles: press yellow' : 'No subtitles seen';
+        title.textContent = on ? on === 1 ? 'Subtitles listed, none seen yet: press yellow' : 'Subtitles: press yellow' : 'No subtitles seen';
         svg.appendChild(title);
         return svg;
     }
@@ -1119,6 +1132,7 @@
             render();
             return Promise.resolve();
         }
+        freshSubtitled();
         var f = format();
         // The full-screen guide only opens when asked for; a channel change shows the banner.
         if (f === 'full' && !auto) { return openFull(channelId, withInfo); }
@@ -1404,6 +1418,7 @@
     }
 
     function openFull(channelId, withInfo) {
+        freshSubtitled();
         return loadChannels().then(function () {
             if (!state.channels.length) { return; }
             var now = Date.now();
@@ -1500,7 +1515,7 @@
         label.appendChild(el('span', 'nn-gname', ch.Name));
         chan.appendChild(label);
         if (isFavourite(ch)) { chan.appendChild(el('span', 'nn-gfav', '\u2665')); }
-        if (hasSubs(ch)) { chan.appendChild(ccBadge(true)); }
+        if (hasSubs(ch)) { chan.appendChild(ccBadge(hasSubs(ch))); }
         row.appendChild(chan);
         // Like the banner: arrows at the ends of the selected row move through time. The left one
         // only shows once you've moved past what's on now. Other rows keep the space so they line up.
@@ -2181,9 +2196,10 @@
                 var offset = subs.edge - loaded;
                 if (subs.edgeOffset === null || offset < subs.edgeOffset) { subs.edgeOffset = offset; }
             }
-            if ((r.cues || []).length && state.currentChannelId && !hasSubs({ Id: state.currentChannelId })) {
+            if ((r.cues || []).length && state.currentChannelId && hasSubs({ Id: state.currentChannelId }) !== 2) {
                 // Seen for ourselves before the plugin's daily check did.
-                setSubtitled(Object.keys(subtitled).concat(state.currentChannelId));
+                var ids = Object.keys(subtitled);
+                setSubtitled(ids.filter(function (id) { return subtitled[id] === 2; }).concat(state.currentChannelId), ids);
             }
             (r.cues || []).forEach(function (c) {
                 for (var i = 0; i < subs.cues.length; i++) {

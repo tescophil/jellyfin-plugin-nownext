@@ -18,13 +18,17 @@ public static class SubtitledChannels
     /// <summary>The TV plugins hang their lists on the process under this name (LiveSubtitles in their shared code).</summary>
     private const string SharedName = "LiveTvSubtitleChannels.v1";
 
+    /// <summary>The same for channels that say they have subtitles, but had no words in them when they were checked.</summary>
+    private const string SharedListedName = "LiveTvListedSubtitleChannels.v1";
+
     /// <summary>Gets the ids of the channels.</summary>
     /// <param name="config">For the list of tuners.</param>
     /// <param name="library">For the channels.</param>
+    /// <param name="listed">Whether to get the channels that only say they have subtitles, instead of those where words were seen.</param>
     /// <returns>Their Jellyfin ids.</returns>
-    public static IReadOnlyList<string> Get(IConfigurationManager config, ILibraryManager library)
+    public static IReadOnlyList<string> Get(IConfigurationManager config, ILibraryManager library, bool listed)
     {
-        if (AppDomain.CurrentDomain.GetData(SharedName) is not ConcurrentDictionary<string, Func<string, string[]>> shared
+        if (AppDomain.CurrentDomain.GetData(listed ? SharedListedName : SharedName) is not ConcurrentDictionary<string, Func<string, string[]>> shared
             || config.GetConfiguration("livetv") is not LiveTvOptions { TunerHosts: { } tuners })
         {
             return [];
