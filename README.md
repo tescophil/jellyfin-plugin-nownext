@@ -48,7 +48,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 **Changing channel.** The new channel's logo shows straight away while its stream loads, instead of a black screen or the old channel's logo. The red heart shows this channel is a favourite.
 
-![Channel logo while the stream loads](images/tv-loading-v5.jpg)
+![Channel logo while the stream loads](images/tv-loading-v6.jpg)
 
 **Full-screen TV guide.** Press the blue button (or G) to switch to the guide. Up and Down change channel, Left and Right move through the programmes, and the details of the selected programme show at the top.
 
