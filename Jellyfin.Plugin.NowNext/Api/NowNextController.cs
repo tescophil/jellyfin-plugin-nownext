@@ -1,4 +1,5 @@
 using System.Net.Mime;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -34,6 +35,16 @@ public class NowNextController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return Content(await LiveStreamWatcher.AnswerAsync(sources, liveStreamId, deviceId ?? string.Empty, since, ct).ConfigureAwait(false), MediaTypeNames.Application.Json);
+    }
+
+    /// <summary>The channels that have subtitles, for the CC badge.</summary>
+    [HttpGet("SubtitledChannels")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    public ActionResult GetSubtitledChannels([FromServices] IConfigurationManager config, [FromServices] ILibraryManager library)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(SubtitledChannels.Get(config, library));
     }
 
     [HttpGet("config")]
