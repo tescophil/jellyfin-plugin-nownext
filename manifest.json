@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.35.3.12",
+        "changelog": "Favourites only: no label in the title bar of the banner and the full-screen guide any more. The green button's name in the bottom row still shows which list you are in.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.3.12.zip",
+        "checksum": "a35d9c8102398d1243e5d7f0aa15b5e6",
+        "timestamp": "2026-12-25T12:25:51Z"
+      },
+      {
+        "version": "1.35.3.11",
+        "changelog": "Favourites only: no label in the title bar of the banner and the full-screen guide any more. The green button's name in the bottom row still shows which list you are in.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.3.11.zip",
+        "checksum": "51ac50f68c1071bf7b752b10008fff90",
+        "timestamp": "2026-12-25T12:25:51Z"
+      },
+      {
         "version": "1.35.2.12",
         "changelog": "The CC badge is yellow, like the button that turns the subtitles on and off.",
         "targetAbi": "12.0.0.0",
