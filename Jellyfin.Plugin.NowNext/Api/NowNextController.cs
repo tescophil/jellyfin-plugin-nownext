@@ -37,14 +37,14 @@ public class NowNextController : ControllerBase
         return Content(await LiveStreamWatcher.AnswerAsync(sources, liveStreamId, deviceId ?? string.Empty, since, ct).ConfigureAwait(false), MediaTypeNames.Application.Json);
     }
 
-    /// <summary>The channels that have subtitles, for the CC badge.</summary>
+    /// <summary>The channels that have subtitles, for the CC badge: those where words were seen, and those that only say so.</summary>
     [HttpGet("SubtitledChannels")]
     [Authorize]
     [Produces(MediaTypeNames.Application.Json)]
     public ActionResult GetSubtitledChannels([FromServices] IConfigurationManager config, [FromServices] ILibraryManager library)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(SubtitledChannels.Get(config, library));
+        return Ok(new { seen = SubtitledChannels.Get(config, library, false), listed = SubtitledChannels.Get(config, library, true) });
     }
 
     [HttpGet("config")]

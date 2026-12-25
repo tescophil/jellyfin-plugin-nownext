@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.37.0.12",
+        "changelog": "The CC badge is now dashed on channels that list subtitles but where no words were seen yet, and solid once they were (needs BBC TV 1.49, Pluto TV 1.2.21 or Plex TV 1.4.21). New badges show as soon as you open the guide, instead of up to 10 minutes later.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.0.12.zip",
+        "checksum": "92d6809a68a5cfa0e05eaaee5fc3b05c",
+        "timestamp": "2026-12-25T13:57:38Z"
+      },
+      {
+        "version": "1.37.0.11",
+        "changelog": "The CC badge is now dashed on channels that list subtitles but where no words were seen yet, and solid once they were (needs BBC TV 1.49, Pluto TV 1.2.21 or Plex TV 1.4.21). New badges show as soon as you open the guide, instead of up to 10 minutes later.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.0.11.zip",
+        "checksum": "1cf863c1e220d46c2042fe969276dc9e",
+        "timestamp": "2026-12-25T13:57:38Z"
+      },
+      {
         "version": "1.36.0.12",
         "changelog": "Subtitles on BBC channels, with the speakers' colours (needs the BBC TV plugin 1.48 or later). On Jellyfin 12 the coloured buttons now work as soon as a channel starts, instead of a few seconds later.",
         "targetAbi": "12.0.0.0",
