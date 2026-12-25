@@ -517,7 +517,6 @@
         '.nn-num{font-weight:700;opacity:.9}.nn-hnum{font-weight:400;opacity:.8;font-size:.9em;white-space:pre}' +
         '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
-        '.nn-only{font-size:.75em;padding:.1em .6em;border-radius:1em;background:#2e9d46;white-space:nowrap}' +
         '#nn-subs{position:fixed;left:5vw;right:5vw;bottom:8vh;text-align:center;z-index:2147482999;pointer-events:none;color:#fff;font-size:4.6vh;line-height:1.35;white-space:pre-wrap}' +
         '#nn-subs span{background:rgba(0,0,0,.72);padding:.08em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
         '@media (orientation:portrait){#nn-subs{font-size:4.4vw}}' +
@@ -712,7 +711,6 @@
         var name = el('span', 'nn-name', ch.Name);
         if (ch.ChannelNumber) { name.appendChild(el('span', 'nn-hnum', '  \u00B7  CH ' + ch.ChannelNumber)); }
         head.appendChild(name);
-        if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(ch)));
         head.appendChild(ccBadge(hasSubs(ch)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
@@ -1598,7 +1596,6 @@
         arrows.appendChild(downBtn);
         head.appendChild(arrows);
         head.appendChild(el('span', 'nn-name', 'TV Guide'));
-        if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(sel)));
         head.appendChild(ccBadge(hasSubs(sel)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
