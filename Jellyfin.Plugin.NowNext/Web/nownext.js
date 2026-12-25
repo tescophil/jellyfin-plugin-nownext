@@ -1819,8 +1819,13 @@
         var list = ch && (state.programs[ch.Id] || {}).list;
         var p = state.full ? fullSelected() : list && list[state.col];
         // The full-screen guide always shows the main details, so OK goes straight to recording or watching.
+        // There's no info step there (the details are always on screen), so a future programme
+        // goes straight to the next recording step, as the OK hint says.
         if (state.full) {
             if (!p || !isFuture(p)) { watch(); return; }
+            delete state.cycleDone[p.Id];
+            toggleRecording(p, ch.Id);
+            return;
         }
         if (p && isFuture(p)) {
             // Show info first, then step through the recording options, then hide info.
