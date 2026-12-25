@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.36.0.12",
+        "changelog": "Subtitles on BBC channels, with the speakers' colours (needs the BBC TV plugin 1.48 or later). On Jellyfin 12 the coloured buttons now work as soon as a channel starts, instead of a few seconds later.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.36.0.12.zip",
+        "checksum": "163cbcb90dd0980c657d00e87d7e7b0b",
+        "timestamp": "2026-12-25T13:25:44Z"
+      },
+      {
+        "version": "1.36.0.11",
+        "changelog": "Subtitles on BBC channels, with the speakers' colours (needs the BBC TV plugin 1.48 or later). On Jellyfin 12 the coloured buttons now work as soon as a channel starts, instead of a few seconds later.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.36.0.11.zip",
+        "checksum": "14d0138b4b20f59a8c1d30280c8d59f4",
+        "timestamp": "2026-12-25T13:25:44Z"
+      },
+      {
         "version": "1.35.3.12",
         "changelog": "Favourites only: no label in the title bar of the banner and the full-screen guide any more. The green button's name in the bottom row still shows which list you are in.",
         "targetAbi": "12.0.0.0",
