@@ -472,7 +472,9 @@
     function localChannelId() {
         var pm = findPlaybackManager();
         try {
-            var item = pm && typeof pm.currentItem === 'function' ? pm.currentItem() : null;
+            // Jellyfin 12 only answers for the player it is given
+            var player = subsPlayer();
+            var item = pm && player && typeof pm.currentItem === 'function' ? pm.currentItem(player) : null;
             return item && item.Type === 'TvChannel' ? item.Id : null;
         } catch (err) {
             return null;
@@ -518,7 +520,7 @@
         '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
         '#nn-subs{position:fixed;left:5vw;right:5vw;bottom:8vh;text-align:center;z-index:2147482999;pointer-events:none;color:#fff;font-size:4.6vh;line-height:1.35;white-space:pre-wrap}' +
-        '#nn-subs span{background:rgba(0,0,0,.72);padding:.08em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
+        '#nn-subs>span{background:rgba(0,0,0,.72);padding:.08em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
         '@media (orientation:portrait){#nn-subs{font-size:4.4vw}}' +
         '#nn-timing{position:fixed;left:50%;top:5vh;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:2147483002;text-align:center;color:#fff;background:#1f3b73;border-radius:8px;padding:.5em 1.2em;font-size:20px;font-size:1.6vw;box-shadow:0 6px 24px rgba(0,0,0,.5);white-space:nowrap}' +
         '#nn-timing .nn-trow{margin-top:.25em}' +
@@ -2113,7 +2115,8 @@
         return subs.edgeOffset === null ? null : at + subs.edgeOffset;
     }
 
-    function drawSubs(text) {
+    // parts: [[words, colour or null], ...], as the BBC gives each speaker a colour.
+    function drawSubs(text, parts) {
         if (text === subs.shown && (!text || subs.node && subs.node.parentNode)) { placeSubs(); return; }
         subs.shown = text;
         if (!text) {
@@ -2126,7 +2129,13 @@
             subs.node.id = 'nn-subs';
         }
         subs.node.textContent = '';
-        subs.node.appendChild(el('span', null, text));
+        var box = el('span', null, parts ? '' : text);
+        for (var i = 0; parts && i < parts.length; i++) {
+            var words = el('span', null, parts[i][0]);
+            if (/^#[0-9a-f]{6}$/i.test(parts[i][1] || '')) { words.style.color = parts[i][1]; }
+            box.appendChild(words);
+        }
+        subs.node.appendChild(box);
         if (!subs.node.parentNode) { document.body.appendChild(subs.node); }
         placeSubs();
     }
@@ -2218,7 +2227,13 @@
             if (c.s <= at && at < c.e) { now.push(c); }
         }
         now.sort(function (a, b) { return a.s - b.s || a.i - b.i; });
-        drawSubs(now.slice(-2).map(function (c) { return c.t; }).join('\n'));
+        now = now.slice(-2);
+        var parts = [];
+        now.forEach(function (c, n) {
+            if (n) { parts.push(['\n', null]); }
+            parts = parts.concat(c.p || [[c.t, null]]);
+        });
+        drawSubs(now.map(function (c) { return c.t; }).join('\n'), parts);
     }
 
     /* ---------- lifecycle ---------- */
