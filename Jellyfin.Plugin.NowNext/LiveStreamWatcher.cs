@@ -1,0 +1,208 @@
+using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using MediaBrowser.Controller.Library;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+
+namespace Jellyfin.Plugin.NowNext;
+
+/// <summary>
+/// Finds out where in a live stream each player started, so subtitles can be shown at the right moment: players count
+/// from zero, while the stream has a clock of its own. Looks at the start of what Jellyfin sends, and changes nothing.
+/// </summary>
+public class LiveStreamWatcher : IAsyncResultFilter
+{
+    /// <summary>The TV plugins hang their running streams on the process under this name (LiveSubtitles in their shared code).</summary>
+    private const string SharedName = "LiveTvSubtitles.v1";
+
+    private const string FilesPath = "/LiveStreamFiles/";
+
+    private static readonly ConcurrentDictionary<long, Opening> Openings = new();
+    private static readonly ConcurrentDictionary<string, (string? Id, DateTime At)> Ids = new();
+    private static long _next;
+
+    /// <inheritdoc />
+    public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        // Players that get the stream as it is ask for /Videos/{id}/stream.ts?Static=true&LiveStreamId=...
+        // Jellyfin's own ffmpeg, which makes HLS for the others, reads /LiveTv/LiveStreamFiles/{unique id}/stream.ts.
+        var query = context.HttpContext.Request.Query;
+        var path = context.HttpContext.Request.Path.Value ?? string.Empty;
+        var stream = path.Contains("/Videos/", StringComparison.OrdinalIgnoreCase) ? query["LiveStreamId"].ToString()
+            : path.IndexOf(FilesPath, StringComparison.OrdinalIgnoreCase) is >= 0 and var at ? path[(at + FilesPath.Length)..].Split('/')[0]
+            : string.Empty;
+        if (context.Result is FileStreamResult file && stream.Length > 0)
+        {
+            var key = Interlocked.Increment(ref _next);
+            var opening = new Opening(stream, query["DeviceId"].ToString());
+            Openings[key] = opening;
+            foreach (var old in Openings.Where(o => o.Value.Closed is { } closed && closed < DateTime.UtcNow.AddMinutes(-10)))
+            {
+                Openings.TryRemove(old.Key, out _);
+            }
+
+            file.FileStream = new WatchedStream(file.FileStream, opening);
+        }
+
+        return next();
+    }
+
+    /// <summary>Answers a player that shows subtitles.</summary>
+    /// <param name="sources">To find Jellyfin's open live streams.</param>
+    /// <param name="liveStreamId">Jellyfin's id for the stream the player has.</param>
+    /// <param name="deviceId">The player's device.</param>
+    /// <param name="since">The last revision it has.</param>
+    /// <param name="ct">Stops it.</param>
+    /// <returns>JSON: known (whether a plugin has this stream), start (the stream's time where the player began, if seen), hlsStart (where Jellyfin's own ffmpeg began, for players on HLS), and what the plugin answers.</returns>
+    public static async Task<string> AnswerAsync(IMediaSourceManager sources, string liveStreamId, string deviceId, long since, CancellationToken ct)
+    {
+        // The one still being read, the newest if there are more: some players open a stream twice.
+        static Opening? Last(string stream, string? device) => Openings.OrderBy(o => o.Value.Closed == null).ThenBy(o => o.Key).Select(o => o.Value)
+            .LastOrDefault(o => o.LiveStreamId == stream && (device == null || o.DeviceId == device) && o.Scan.Start != null);
+        var opening = Last(liveStreamId, deviceId);
+        var made = sources.GetLiveStreamInfo(liveStreamId)?.UniqueId is { } unique ? Last(unique, null) : null;
+        var id = opening?.Scan.ServiceName ?? made?.Scan.ServiceName ?? await IdAsync(sources, liveStreamId, ct).ConfigureAwait(false);
+        var answer = id != null
+            && AppDomain.CurrentDomain.GetData(SharedName) is ConcurrentDictionary<string, Func<long, string>> shared
+            && shared.TryGetValue(id, out var ask) ? JsonNode.Parse(ask(since))!.AsObject() : new JsonObject();
+        answer["known"] = answer.Count > 0;
+        answer["start"] = opening?.Scan.Start;
+        answer["hlsStart"] = made?.Scan.Start;
+        return answer.ToJsonString();
+    }
+
+    /// <summary>The id a TV plugin gave a stream, read from the stream itself, for players that get it by way of HLS.</summary>
+    private static async Task<string?> IdAsync(IMediaSourceManager sources, string liveStreamId, CancellationToken ct)
+    {
+        if (Ids.TryGetValue(liveStreamId, out var known) && (known.Id != null || known.At > DateTime.UtcNow.AddSeconds(-15)))
+        {
+            return known.Id;
+        }
+
+        string? id = null;
+        try
+        {
+            if (sources.GetLiveStreamInfo(liveStreamId) is IDirectStreamProvider live)
+            {
+                var stream = live.GetStream();
+                await using (stream.ConfigureAwait(false))
+                {
+                    var scan = new TsStart();
+                    var buffer = new byte[64 * 1024];
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    limit.CancelAfter(TimeSpan.FromSeconds(4));
+                    while (scan.ServiceName == null && scan.Bytes < 8 * 1024 * 1024)
+                    {
+                        var read = await stream.ReadAsync(buffer, limit.Token).ConfigureAwait(false);
+                        if (read == 0)
+                        {
+                            await Task.Delay(200, limit.Token).ConfigureAwait(false);
+                        }
+
+                        scan.Feed(buffer.AsSpan(0, read));
+                    }
+
+                    id = scan.ServiceName;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+        {
+            ct.ThrowIfCancellationRequested();
+        }
+
+        if (Ids.Count > 200)
+        {
+            Ids.Clear();
+        }
+
+        Ids[liveStreamId] = (id, DateTime.UtcNow);
+        return id;
+    }
+
+    private sealed class Opening(string liveStreamId, string deviceId)
+    {
+        public string LiveStreamId { get; } = liveStreamId;
+
+        public string DeviceId { get; } = deviceId;
+
+        public TsStart Scan { get; } = new();
+
+        public DateTime? Closed { get; set; }
+
+        public bool Failed { get; set; }
+    }
+
+    /// <summary>Passes a stream on as it is, looking at its first part.</summary>
+    private sealed class WatchedStream(Stream inner, Opening opening) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+
+        public override bool CanSeek => inner.CanSeek;
+
+        public override bool CanWrite => false;
+
+        public override long Length => inner.Length;
+
+        public override long Position
+        {
+            get => inner.Position;
+            set => inner.Position = value;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Seen(buffer.AsSpan(offset, count), inner.Read(buffer, offset, count));
+
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            await ReadAsync(buffer.AsMemory(offset, count), cancellationToken).ConfigureAwait(false);
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            return Seen(buffer.Span, read);
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+
+        public override void Flush() => inner.Flush();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask DisposeAsync()
+        {
+            opening.Closed ??= DateTime.UtcNow;
+            await inner.DisposeAsync().ConfigureAwait(false);
+            await base.DisposeAsync().ConfigureAwait(false);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                opening.Closed ??= DateTime.UtcNow;
+                inner.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+
+        private int Seen(ReadOnlySpan<byte> buffer, int read)
+        {
+            if (!opening.Scan.Done && !opening.Failed)
+            {
+                try
+                {
+                    opening.Scan.Feed(buffer[..read]);
+                }
+                catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException)
+                {
+                    // Odd bytes must never stop the picture.
+                    opening.Failed = true;
+                }
+            }
+
+            return read;
+        }
+    }
+}

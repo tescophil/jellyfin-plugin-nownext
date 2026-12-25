@@ -1,4 +1,5 @@
 using System.Net.Mime;
+using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,17 @@ public class NowNextController : ControllerBase
 
         Response.Headers.CacheControl = "no-cache";
         return File(stream, "application/javascript; charset=utf-8");
+    }
+
+    /// <summary>Subtitles for the live stream a player has, from the TV plugin it comes from.</summary>
+    [HttpGet("Subtitles")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    public async Task<ActionResult> GetSubtitles(
+        [FromServices] IMediaSourceManager sources, [FromQuery] string liveStreamId, [FromQuery] string? deviceId, [FromQuery] long since, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Content(await LiveStreamWatcher.AnswerAsync(sources, liveStreamId, deviceId ?? string.Empty, since, ct).ConfigureAwait(false), MediaTypeNames.Application.Json);
     }
 
     [HttpGet("config")]

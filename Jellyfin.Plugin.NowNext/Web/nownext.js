@@ -7,7 +7,8 @@
     var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name' };
 
     var state = {
-        channels: [],
+        channels: [],    // the channels listed: all of them, or only the favourites
+        allChannels: [],
         channelsLoadedAt: 0,
         session: null,
         currentChannelId: null,
@@ -36,18 +37,18 @@
         ok: [13],
         info: [73, 457],
         back: [27, 8, 461, 10009],
-        fav: [403], nextFav: [404], prevFav: [405], guide: [406]
+        fav: [403], favOnly: [404], subs: [405], guide: [406]
     };
     var KEY_NAMES = {
         ChannelUp: 'chUp', ChannelDown: 'chDown', PageUp: 'chUp', PageDown: 'chDown',
         ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
         Enter: 'ok', Info: 'info', i: 'info', I: 'info',
         Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back',
-        ColorF0Red: 'fav', ColorF1Green: 'nextFav', ColorF2Yellow: 'prevFav', ColorF3Blue: 'guide', g: 'guide', G: 'guide',
-        f: 'fav', F: 'fav', n: 'nextFav', N: 'nextFav', p: 'prevFav', P: 'prevFav'
+        ColorF0Red: 'fav', ColorF1Green: 'favOnly', ColorF2Yellow: 'subs', ColorF3Blue: 'guide', g: 'guide', G: 'guide',
+        f: 'fav', F: 'fav', n: 'favOnly', N: 'favOnly', s: 'subs', S: 'subs'
     };
     // Letter shortcuts only work while the banner is open, so F still means fullscreen in the player.
-    var LETTER_KEYS = { f: 1, F: 1, n: 1, N: 1, p: 1, P: 1 };
+    var LETTER_KEYS = { f: 1, F: 1, n: 1, N: 1, s: 1, S: 1 };
 
     function keyAction(e) {
         if (e.key && KEY_NAMES[e.key]) { return KEY_NAMES[e.key]; }
@@ -109,7 +110,7 @@
             .then(function (c) {
                 var order = cfg.ChannelOrder;
                 Object.assign(cfg, c);
-                if (cfg.ChannelOrder !== order && state.channels.length) { resortChannels(); }
+                if (cfg.ChannelOrder !== order && state.allChannels.length) { resortChannels(); }
             }).catch(function () { /* keep defaults */ });
     }
 
@@ -126,8 +127,9 @@
     // Keeps the channel being browsed selected when the order changes.
     function resortChannels() {
         var browsed = state.channels[state.browseIndex];
-        state.channels.sort(channelSort);
-        if (browsed) { state.browseIndex = state.channels.indexOf(browsed); }
+        state.allChannels.sort(channelSort);
+        listChannels();
+        if (browsed) { state.browseIndex = Math.max(0, state.channels.indexOf(browsed)); }
         if (state.visible) { render(); }
     }
 
@@ -157,11 +159,12 @@
     }
 
     function restoreChannels() {
-        if (state.channels.length) { return; }
+        if (state.allChannels.length) { return; }
         try {
             var saved = JSON.parse(localStorage.getItem(CHANNEL_CACHE_KEY) || 'null');
             if (saved && saved.owner === channelCacheOwner() && saved.list && saved.list.length) {
-                state.channels = saved.list.sort(channelSort);
+                state.allChannels = saved.list.sort(channelSort);
+                listChannels();
                 state.channelsLoadedAt = 0; // refresh as soon as it's used
             }
         } catch (e) { /* ignore */ }
@@ -169,7 +172,7 @@
 
     function saveChannels() {
         try {
-            localStorage.setItem(CHANNEL_CACHE_KEY, JSON.stringify({ owner: channelCacheOwner(), list: state.channels.map(slimChannel) }));
+            localStorage.setItem(CHANNEL_CACHE_KEY, JSON.stringify({ owner: channelCacheOwner(), list: state.allChannels.map(slimChannel) }));
         } catch (e) { /* storage full or blocked: just don't keep it */ }
     }
 
@@ -182,7 +185,8 @@
             enableTotalRecordCount: false, addCurrentProgram: false
         }).then(function (res) {
             var browsed = state.channels[state.browseIndex];
-            state.channels = (res.Items || []).slice().sort(channelSort);
+            state.allChannels = (res.Items || []).slice().sort(channelSort);
+            listChannels(browsed && browsed.Id);
             state.channelsLoadedAt = Date.now();
             if (browsed) {
                 var i = indexOfChannel(browsed.Id, -1);
@@ -197,7 +201,7 @@
 
     function loadChannels(force) {
         restoreChannels();
-        if (state.channels.length && !force) {
+        if (state.allChannels.length && !force) {
             if (Date.now() - state.channelsLoadedAt > 10 * 60 * 1000) {
                 fetchChannels().then(function () { if (state.visible) { render(); } }).catch(function () { /* keep the old list */ });
             }
@@ -489,6 +493,10 @@
         '.nn-num{font-weight:700;opacity:.9}.nn-hnum{font-weight:400;opacity:.8;font-size:.9em;white-space:pre}' +
         '.nn-name{font-weight:700;-webkit-flex:1 1 0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.nn-clock{opacity:.85;white-space:nowrap}' +
+        '.nn-only{font-size:.75em;padding:.1em .6em;border-radius:1em;background:#2e9d46;white-space:nowrap}' +
+        '#nn-subs{position:fixed;left:5vw;right:5vw;bottom:8vh;text-align:center;z-index:2147482999;pointer-events:none;color:#fff;font-size:4.6vh;line-height:1.35;white-space:pre-wrap}' +
+        '#nn-subs span{background:rgba(0,0,0,.72);padding:.08em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
+        '@media (orientation:portrait){#nn-subs{font-size:4.4vw}}' +
         '.nn-arrows{display:-webkit-flex;display:flex;line-height:1}' +
         '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:.15em .3em;opacity:.8}' +
         '.nn-btn:hover{opacity:1}' +
@@ -672,6 +680,7 @@
         var name = el('span', 'nn-name', ch.Name);
         if (ch.ChannelNumber) { name.appendChild(el('span', 'nn-hnum', '  \u00B7  CH ' + ch.ChannelNumber)); }
         head.appendChild(name);
+        if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(ch)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
@@ -719,10 +728,13 @@
             [[['OK']], okText, null, activate]
         ];
         if (withInfo) { items.push([[['i']], state.info ? 'Hide info' : 'Info', null, toggleInfo]); }
+        if (subs.on && subs.known) {
+            items.push([[['\u2212', function () { delaySubs(-0.25); }], ['+', function () { delaySubs(0.25); }]], delayLabel()]);
+        }
         items.push([[['Back']], 'Close', null, hide],
             [[['']], 'Favourite', 'nn-k-red', toggleFavourite],
-            [[['']], 'Next fav', 'nn-k-green', function () { jumpFavourite(1); }],
-            [[['']], 'Prev fav', 'nn-k-yellow', function () { jumpFavourite(-1); }],
+            [[['']], state.favOnly ? 'All channels' : 'Favs only', 'nn-k-green', toggleFavOnly],
+            [[['']], subs.on ? 'Subs off' : 'Subs on', 'nn-k-yellow', toggleSubs],
             [[['']], nextFormatLabel(), 'nn-k-blue', toggleGuide]);
         items.forEach(function (h) {
             var s = el('span', 'nn-click');
@@ -970,7 +982,54 @@
         for (var i = 0; i < state.channels.length; i++) {
             if (state.channels[i].Id === id) { return i; }
         }
-        return missing === undefined ? 0 : missing;
+        if (missing !== undefined) { return missing; }
+        // Not a favourite while only those are listed: the favourite that comes next in the list.
+        return nextInList(id) % (state.channels.length || 1);
+    }
+
+    // Where a channel that isn't listed would go in the list.
+    function nextInList(id) {
+        var ch = state.allChannels.filter(function (c) { return c.Id === id; })[0];
+        for (var i = 0; ch && i < state.channels.length; i++) {
+            if (channelSort(ch, state.channels[i]) < 0) { return i; }
+        }
+        return ch ? state.channels.length : 0;
+    }
+
+    /* ---------- Favourites only ---------- */
+
+    function stored(name) {
+        try { return window.localStorage.getItem('nownext.' + name); } catch (e) { return null; }
+    }
+
+    function store(name, value) {
+        try { window.localStorage.setItem('nownext.' + name, value); } catch (e) { /* ignore */ }
+    }
+
+    // Works out which channels are listed. keepId: a channel that stays listed whatever it is, so that a channel
+    // just taken out of the favourites doesn't vanish from under the selection.
+    function listChannels(keepId) {
+        var only = null;
+        if (stored('favourites') === '1') {
+            only = state.allChannels.filter(function (c) { return isFavourite(c) || c.Id === keepId; });
+        }
+        state.favOnly = !!(only && only.some(isFavourite));
+        state.channels = state.favOnly ? only : state.allChannels;
+    }
+
+    // Green button: list only the favourites, or everything again. The choice stays, on this device.
+    function toggleFavOnly() {
+        var ch = browsedChannel(), on = !state.favOnly;
+        if (on && !state.allChannels.some(isFavourite)) {
+            bumpHide();
+            toast('No favourite channels yet. Press red (F) to add one');
+            return;
+        }
+        store('favourites', on ? '1' : '0');
+        listChannels();
+        bumpHide();
+        showChannelAt(indexOfChannel(ch && ch.Id));
+        toast(on ? 'Favourites only' : 'All channels', true);
     }
 
     // The format (banner, half-screen guide or full-screen guide) stays as the user last chose it, on this device.
@@ -1014,6 +1073,7 @@
             state.selectedTime = null;
             state.col = 0;
             ensureDom();
+            listChannels();
             var index = indexOfChannel(channelId || state.currentChannelId);
             morph(root.classList.contains('nn-guide') && !root.classList.contains('nn-hidden'), function () {
                 root.classList.remove('nn-hidden', 'nn-guide', 'nn-full');
@@ -1073,23 +1133,10 @@
         });
     }
 
-    function jumpFavourite(delta) {
-        var n = state.channels.length;
-        bumpHide();
-        for (var step = 1; step <= n; step++) {
-            var i = (((state.browseIndex + delta * step) % n) + n) % n;
-            if (isFavourite(state.channels[i])) {
-                if (i !== state.browseIndex) { showChannelAt(i); }
-                return;
-            }
-        }
-        toast(isFavourite(browsedChannel()) ? 'No other favourite channels' : 'No favourite channels yet. Press red (F) to add one');
-    }
-
     function openFavourites(action) {
         open(state.currentChannelId).then(function () {
             if (!state.visible) { return; }
-            if (action === 'fav') { toggleFavourite(); } else { jumpFavourite(action === 'nextFav' ? 1 : -1); }
+            if (action === 'fav') { toggleFavourite(); } else { toggleFavOnly(); }
         });
     }
 
@@ -1234,13 +1281,18 @@
         }
         var fontPx = rowFontPx;
         var n = Math.floor((window.innerHeight * 0.89 - fontPx * 11.3) / (fontPx * 2.2));
-        if (n % 2 === 0) { n--; }
         var total = state.channels.length;
-        return Math.max(3, Math.min(n, total % 2 ? total : total - 1 || 1));
+        n = Math.max(3, n);
+        if (total <= n) { return total; } // a short list, such as a few favourites: all of it
+        return n % 2 ? n : n - 1;
     }
 
     function rowChannels(n) {
         var half = (n - 1) / 2, total = state.channels.length, out = [];
+        if (total <= n) {
+            // Everything fits: the list stands still and the selection moves.
+            return state.channels.map(function (ch, i) { return { idx: i, ch: ch, sel: i === state.browseIndex }; });
+        }
         for (var k = -half; k <= half; k++) {
             var idx = (((state.browseIndex + k) % total) + total) % total;
             out.push({ idx: idx, ch: state.channels[idx], sel: k === 0 });
@@ -1295,6 +1347,7 @@
             var now = Date.now();
             state.fullStart = floorHalfHour(now);
             state.fullTime = now;
+            listChannels();
             state.browseIndex = indexOfChannel(channelId || state.currentChannelId);
             // Load the first page before opening, so the grid never opens empty (waits a moment at most).
             ensureDom();
@@ -1446,7 +1499,7 @@
             return node;
         };
 
-        reuse('head', fmtClock() + '|' + isFavourite(sel), function () { return fullHead(sel); });
+        reuse('head', fmtClock() + '|' + isFavourite(sel) + '|' + state.favOnly, function () { return fullHead(sel); });
         renderFullBody(sel, p, from, to, now, reuse, nodes);
         fullParts = next;
         placeChildren(root, nodes);
@@ -1482,6 +1535,7 @@
         arrows.appendChild(downBtn);
         head.appendChild(arrows);
         head.appendChild(el('span', 'nn-name', 'TV Guide'));
+        if (state.favOnly) { head.appendChild(el('span', 'nn-only', 'Favourites only')); }
         head.appendChild(heart(isFavourite(sel)));
         head.appendChild(el('span', 'nn-clock', fmtClock()));
         var close = el('button', 'nn-btn', '\u2715');
@@ -1532,18 +1586,18 @@
         fullRowCache = keep;
         placeChildren(rowsEl, rowNodes);
 
-        reuse('foot', okHint(sel, p) + '|' + nextFormatLabel(), function () { return footer(okHint(sel, p), false); });
+        reuse('foot', okHint(sel, p) + '|' + nextFormatLabel() + '|' + state.favOnly + '|' + subs.on + '|' + subs.known + '|' + subs.delay, function () { return footer(okHint(sel, p), false); });
 
         // Straight away, ask for the page above and below (only what isn't loaded or on its way),
         // so even fast scrolling finds its listings ready. Then, once it settles, two pages either side.
-        var total0 = state.channels.length, half0 = (n - 1) / 2;
+        var total0 = state.channels.length, half0 = Math.floor((n - 1) / 2);
         for (var k0 = -half0 - n; k0 <= half0 + n; k0++) {
             gridStamp(state.channels[(((state.browseIndex + k0) % total0) + total0) % total0].Id, from, to);
         }
         clearTimeout(renderFull.ahead);
         renderFull.ahead = setTimeout(function () {
             if (!state.visible || !state.full) { return; }
-            var total = state.channels.length, half = (n - 1) / 2;
+            var total = state.channels.length, half = Math.floor((n - 1) / 2);
             for (var k = -half - 2 * n; k <= half + 2 * n; k++) {
                 var c = state.channels[(((state.browseIndex + k) % total) + total) % total];
                 gridList(c.Id, from, to + HALF_HOUR * 4);
@@ -1739,8 +1793,8 @@
             state.numberBuffer = '';
             numberEl.style.display = 'none';
             loadChannels().then(function () {
-                var match = state.channels.filter(function (c) { return String(c.ChannelNumber) === wanted; })[0] ||
-                    state.channels.filter(function (c) { return parseFloat(c.ChannelNumber) === parseFloat(wanted); })[0];
+                var match = state.allChannels.filter(function (c) { return String(c.ChannelNumber) === wanted; })[0] ||
+                    state.allChannels.filter(function (c) { return parseFloat(c.ChannelNumber) === parseFloat(wanted); })[0];
                 if (match) { tune(match); } else { toast('No channel ' + wanted); }
             });
         }, 1500);
@@ -1754,7 +1808,8 @@
         loadChannels().then(function () {
             var n = state.channels.length;
             if (!n) { return; }
-            var i = indexOfChannel(state.currentChannelId) + delta;
+            var i = indexOfChannel(state.currentChannelId, -1);
+            i = i >= 0 ? i + delta : nextInList(state.currentChannelId) + (delta > 0 ? 0 : -1);
             tune(state.channels[((i % n) + n) % n]);
         });
     }
@@ -1780,8 +1835,8 @@
                 case 'back': hide(); break;
                 case 'digit': numberKey(e); break;
                 case 'fav': toggleFavourite(); break;
-                case 'nextFav': jumpFavourite(1); break;
-                case 'prevFav': jumpFavourite(-1); break;
+                case 'favOnly': toggleFavOnly(); break;
+                case 'subs': toggleSubs(); break;
                 default: return;
             }
             e.preventDefault();
@@ -1790,16 +1845,18 @@
         }
 
         if (!liveTvPlaying()) { return; }
-        if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'nextFav' || action === 'prevFav')) { return; }
+        if (LETTER_KEYS[e.key] && (action === 'fav' || action === 'favOnly' || action === 'subs')) { return; }
         switch (action) {
             case 'guide':
                 setFormat('full');
                 openFull(state.currentChannelId);
                 break;
             case 'fav':
-            case 'nextFav':
-            case 'prevFav':
+            case 'favOnly':
                 openFavourites(action);
+                break;
+            case 'subs':
+                toggleSubs();
                 break;
             case 'chUp':
             case 'chDown':
@@ -1864,6 +1921,195 @@
             if (!btn && wanted) { btn = makeOsdButton(settings); }
             if (btn) { btn.classList.toggle('hide', !wanted); }
         }
+    }
+
+    /* ---------- Subtitles ----------
+     * Jellyfin can't show subtitles on live channels, so the TV plugins (Pluto TV first) read them and this draws them.
+     * Every subtitle has a time on the stream's own clock. Players count from zero instead, so the start of the
+     * stream this player got has to be added:
+     *  - given the stream as it is (LG and other TVs), the server saw where it began;
+     *  - through hls.js (browsers, the Android app), hls.js knows;
+     *  - otherwise it is worked out from how far the player has loaded, which can be a few seconds out.
+     */
+
+    var subs = {
+        on: stored('subtitles') === '1',
+        delay: parseFloat(stored('subtitleDelay')) || 0,
+        stream: null, known: false, track: null, rev: 0, start: null, hlsStart: null, edge: 0, edgeOffset: null,
+        cues: [], busy: false, asked: 0, told: false, shown: '', node: null
+    };
+
+    function toggleSubs() {
+        subs.on = !subs.on;
+        subs.told = !subs.on;
+        store('subtitles', subs.on ? '1' : '0');
+        toast(subs.on ? 'Subtitles on' : 'Subtitles off', true);
+        subs.asked = 0;
+        if (subs.on) { subsTick(); } else { drawSubs(''); }
+        if (state.visible) { bumpHide(); render(); }
+    }
+
+    // Later (+) or earlier (-), for a player that reports its position a little off. Kept on this device.
+    function delaySubs(by) {
+        subs.delay = Math.max(-10, Math.min(10, Math.round((subs.delay + by) * 100) / 100));
+        store('subtitleDelay', String(subs.delay));
+        bumpHide();
+        render();
+    }
+
+    function delayLabel() { return 'Subs ' + (subs.delay > 0 ? '+' : subs.delay < 0 ? '\u2212' : '') + Math.abs(subs.delay) + 's'; }
+
+    function subsVideo() {
+        return document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
+    }
+
+    function subsPlayer() {
+        var pm = findPlaybackManager();
+        try { return pm && (typeof pm.getCurrentPlayer === 'function' ? pm.getCurrentPlayer() : pm._currentPlayer) || null; } catch (e) { return null; }
+    }
+
+    function liveStreamId(video) {
+        var m = /[?&]LiveStreamId=([^&]+)/i.exec(video.currentSrc || video.src || '');
+        if (m) { return decodeURIComponent(m[1]); }
+        var pm = findPlaybackManager(), player = subsPlayer();
+        try {
+            var source = pm && player && typeof pm.currentMediaSource === 'function' ? pm.currentMediaSource(player) : null;
+            return source && source.LiveStreamId || null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Jellyfin runs ffmpeg with "-max_delay 5000000", and its MPEG-TS pieces then start at twice that: 10 seconds more
+    // than the stream's own clock. MP4 pieces keep the clock.
+    function hlsShift(hls) {
+        var level = hls.levels && hls.levels[Math.max(0, hls.currentLevel)];
+        var pieces = level && level.details && level.details.fragments;
+        return pieces && pieces.length && /\.ts(\?|$)/i.test(pieces[0].url || pieces[0].relurl || '') ? 10 : 0;
+    }
+
+    // Where the player is on the stream's clock, in seconds, or null.
+    function subsPosition(video) {
+        var at = video.currentTime;
+        var player = subsPlayer(), hls = player && player._hlsPlayer;
+        if (hls && hls.media === video) {
+            var from = hls.streamController && hls.streamController.initPTS, last = null;
+            for (var i = 0; from && i < from.length; i++) { if (from[i]) { last = from[i]; } }
+            if (last && last.timescale) {
+                // When it copies the picture, Jellyfin also starts its clock again from zero.
+                var base = last.baseTime / last.timescale - hlsShift(hls);
+                if (base < 0.9 && subs.hlsStart) { base += subs.hlsStart; }
+                return at + base;
+            }
+        } else if (subs.start !== null) {
+            // Some players report the stream's own time instead of counting from zero.
+            if (subs.start > 20 && at >= subs.start - 1) { return at; }
+            return at + subs.start;
+        }
+        return subs.edgeOffset === null ? null : at + subs.edgeOffset;
+    }
+
+    function drawSubs(text) {
+        if (text === subs.shown && (!text || subs.node && subs.node.parentNode)) { placeSubs(); return; }
+        subs.shown = text;
+        if (!text) {
+            if (subs.node && subs.node.parentNode) { subs.node.parentNode.removeChild(subs.node); }
+            return;
+        }
+        ensureDom();
+        if (!subs.node) {
+            subs.node = el('div');
+            subs.node.id = 'nn-subs';
+        }
+        subs.node.textContent = '';
+        subs.node.appendChild(el('span', null, text));
+        if (!subs.node.parentNode) { document.body.appendChild(subs.node); }
+        placeSubs();
+    }
+
+    // Above the banner or the player's controls while they show.
+    function placeSubs() {
+        if (!subs.shown || !subs.node) { return; }
+        var bottom = '';
+        if (state.visible && !state.full && root) {
+            bottom = Math.round(window.innerHeight - root.getBoundingClientRect().top + window.innerHeight * 0.02) + 'px';
+        } else if (osdOpen()) {
+            bottom = '24vh';
+        }
+        if (subs.node.style.bottom !== bottom) { subs.node.style.bottom = bottom; }
+        var display = state.full ? 'none' : '';
+        if (subs.node.style.display !== display) { subs.node.style.display = display; }
+    }
+
+    function askSubs(video, stream) {
+        subs.busy = true;
+        subs.asked = Date.now();
+        request('GET', '/NowNext/Subtitles', { liveStreamId: stream, deviceId: creds().deviceId, since: subs.rev }).then(function (r) {
+            if (!r || subs.stream !== stream) { return; }
+            var newlyKnown = r.known !== subs.known;
+            subs.known = !!r.known;
+            subs.track = r.track;
+            if (typeof r.start === 'number') { subs.start = r.start; }
+            if (typeof r.hlsStart === 'number') { subs.hlsStart = r.hlsStart; }
+            if (!subs.on) { return; }
+            if (!r.known || r.track === false) {
+                if (!subs.told && (r.track === false || Date.now() - subs.since > 12000)) {
+                    subs.told = true;
+                    toast(r.known ? 'This channel has no subtitles' : 'No subtitles for this channel yet');
+                }
+            } else if (r.track) {
+                subs.told = true;
+            }
+            subs.rev = r.rev || 0;
+            subs.edge = r.edge || 0;
+            var loaded = video.buffered && video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
+            if (subs.edge && loaded) {
+                // Loading comes in bursts: the smallest difference seen is the nearest to the truth.
+                var offset = subs.edge - loaded;
+                if (subs.edgeOffset === null || offset < subs.edgeOffset) { subs.edgeOffset = offset; }
+            }
+            (r.cues || []).forEach(function (c) {
+                for (var i = 0; i < subs.cues.length; i++) {
+                    if (subs.cues[i].i === c.i) { subs.cues[i] = c; return; }
+                }
+                subs.cues.push(c);
+            });
+            if (subs.cues.length > 400) { subs.cues = subs.cues.slice(-300); }
+            if (newlyKnown && state.visible) { render(); }
+        }).catch(function () { /* asked again soon */ }).then(function () { subs.busy = false; });
+    }
+
+    function subsTick() {
+        var video = subs.on ? subsVideo() : null;
+        if (!video || !liveTvPlaying()) {
+            if (subs.shown) { drawSubs(''); }
+            return;
+        }
+        if (!subs.busy && Date.now() - subs.asked >= (subs.known && subs.track === false ? 15000 : 2000)) {
+            var stream = liveStreamId(video);
+            if (stream !== subs.stream) {
+                subs.stream = stream;
+                subs.known = false;
+                subs.track = null;
+                subs.rev = 0;
+                subs.start = null;
+                subs.hlsStart = null;
+                subs.edgeOffset = null;
+                subs.cues = [];
+                subs.since = Date.now();
+            }
+            if (stream) { askSubs(video, stream); } else { subs.asked = Date.now(); }
+        }
+        var at = subs.cues.length ? subsPosition(video) : null;
+        if (at === null) { drawSubs(''); return; }
+        at -= subs.delay;
+        var now = [];
+        for (var i = 0; i < subs.cues.length; i++) {
+            var c = subs.cues[i];
+            if (c.s <= at && at < c.e) { now.push(c); }
+        }
+        now.sort(function (a, b) { return a.s - b.s || a.i - b.i; });
+        drawSubs(now.slice(-2).map(function (c) { return c.t; }).join('\n'));
     }
 
     /* ---------- lifecycle ---------- */
@@ -1952,4 +2198,5 @@
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
     setInterval(tick, 4000);
+    setInterval(subsTick, 100);
 })();
