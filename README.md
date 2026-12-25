@@ -32,15 +32,19 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 **What's on now and next.** Press Up or Down while watching Live TV. The programme on now takes half the row, and the bottom row shows what OK and the coloured buttons will do.
 
-![Now and next banner](images/tv-now-next-v5.jpg)
+![Now and next banner](images/tv-now-next-v6.jpg)
 
 **Programme details.** Press OK on the programme you're watching (or i) to show its details. They stay open as you move between channels.
 
-![Programme details](images/tv-info-v5.jpg)
+![Programme details](images/tv-info-v6.jpg)
 
 **Record from the banner.** On a programme that hasn't started, each OK steps through details, record (red dot), record series, cancel series and cancel.
 
-![Recording scheduled](images/tv-record-v5.jpg)
+![Recording scheduled](images/tv-record-v6.jpg)
+
+**Subtitles.** Press the yellow button to turn subtitles on for a live channel. BBC channels keep the colour of each speaker. The timing bar shows for a few seconds: Left delays the subtitles and Right brings them forward, for a TV that shows them out of step.
+
+![Subtitles in the speakers' colours, with the timing bar](images/tv-subtitles-v1.jpg)
 
 **Changing channel.** The new channel's logo shows straight away while its stream loads, instead of a black screen or the old channel's logo. The red heart shows this channel is a favourite.
 
@@ -48,7 +52,13 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 
 **Full-screen TV guide.** Press the blue button (or G) to switch to the guide. Up and Down change channel, Left and Right move through the programmes, and the details of the selected programme show at the top.
 
-![Full-screen TV guide](images/tv-full-guide-v7.jpg)
+![Full-screen TV guide](images/tv-full-guide-v8.jpg)
+
+The yellow CC after a channel's name shows that it has subtitles: solid once words were seen in them, dashed when the channel only lists them so far.
+
+**Favourites only.** Press the green button to list just your favourites, in the guide or the banner, and again for every channel.
+
+![Full-screen TV guide with only the favourites listed](images/tv-favourites-v1.jpg)
 
 ## Controls (while Live TV is playing)
 
