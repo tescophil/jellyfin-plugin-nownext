@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.37.2.12",
+        "changelog": "Full-screen guide: OK on a future programme schedules the recording on the first press (it used to seem to do nothing and turned on Info in the banner).",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.2.12.zip",
+        "checksum": "283a05da2514bea980a9584f5ec2929d",
+        "timestamp": "2026-12-25T22:03:18Z"
+      },
+      {
+        "version": "1.37.2.11",
+        "changelog": "Full-screen guide: OK on a future programme schedules the recording on the first press (it used to seem to do nothing and turned on Info in the banner).",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.2.11.zip",
+        "checksum": "df995248bb2ef2703ab566b5e90a7da9",
+        "timestamp": "2026-12-25T22:03:18Z"
+      },
+      {
         "version": "1.37.0.12",
         "changelog": "The CC badge is now dashed on channels that list subtitles but where no words were seen yet, and solid once they were (needs BBC TV 1.49, Pluto TV 1.2.21 or Plex TV 1.4.21). New badges show as soon as you open the guide, instead of up to 10 minutes later.",
         "targetAbi": "12.0.0.0",
