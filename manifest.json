@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.35.2.12",
+        "changelog": "The CC badge is yellow, like the button that turns the subtitles on and off.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.2.12.zip",
+        "checksum": "6fa4f567a534fa00dd40094274450387",
+        "timestamp": "2026-12-25T12:20:17Z"
+      },
+      {
+        "version": "1.35.2.11",
+        "changelog": "The CC badge is yellow, like the button that turns the subtitles on and off.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.2.11.zip",
+        "checksum": "a55960912fd3404e2c0e9faa8422e9b4",
+        "timestamp": "2026-12-25T12:20:17Z"
+      },
+      {
         "version": "1.35.1.12",
         "changelog": "Favourites only: the channel you're watching stays in the list even when it isn't a favourite, so the banner and the full-screen guide start on it.",
         "targetAbi": "12.0.0.0",

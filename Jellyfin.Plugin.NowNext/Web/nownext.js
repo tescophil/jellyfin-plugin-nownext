@@ -559,8 +559,8 @@
         '.nn-heart{opacity:1;padding:0 .1em;line-height:0}.nn-heart svg{width:1.25em;height:1.25em;display:block}' +
         '.nn-h-red{fill:#e53935;stroke:#ff8a80;stroke-width:.6}' +
         '.nn-h-lip{fill:rgba(255,255,255,.28)}.nn-h-hole{fill:rgba(0,0,0,.55);stroke:rgba(0,0,0,.6);stroke-width:.6}' +
-        '.nn-cc{height:1.35em;width:1.575em;-webkit-flex:0 0 auto;flex:0 0 auto;display:block}.nn-c-box{fill:#e8edf6}' +
-        '.nn-c-letters{fill:none;stroke:rgba(255,255,255,.2);stroke-width:2.1;stroke-linecap:round}.nn-cc-on .nn-c-letters{stroke:#12203f}' +
+        '.nn-cc{height:1.35em;width:1.575em;-webkit-flex:0 0 auto;flex:0 0 auto;display:block}.nn-c-box{fill:#f5c518}' +
+        '.nn-c-letters{fill:none;stroke:rgba(255,255,255,.2);stroke-width:2.1;stroke-linecap:round}.nn-cc-on .nn-c-letters{stroke:#111}' +
         '.nn-gchan .nn-cc{height:1.05em;width:1.225em;margin-left:.4em}' +
         '.nn-foot span b.nn-key{display:inline-block;width:1em;height:1em;vertical-align:-.12em;border-radius:3px;margin-right:.4em}' +
         '.nn-foot .nn-click{cursor:pointer}' +
