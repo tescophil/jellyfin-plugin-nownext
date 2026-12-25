@@ -497,6 +497,11 @@
         '#nn-subs{position:fixed;left:5vw;right:5vw;bottom:8vh;text-align:center;z-index:2147482999;pointer-events:none;color:#fff;font-size:4.6vh;line-height:1.35;white-space:pre-wrap}' +
         '#nn-subs span{background:rgba(0,0,0,.72);padding:.08em .4em;-webkit-box-decoration-break:clone;box-decoration-break:clone}' +
         '@media (orientation:portrait){#nn-subs{font-size:4.4vw}}' +
+        '#nn-timing{position:fixed;left:50%;top:5vh;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:2147483002;text-align:center;color:#fff;background:#1f3b73;border-radius:8px;padding:.5em 1.2em;font-size:20px;font-size:1.6vw;box-shadow:0 6px 24px rgba(0,0,0,.5);white-space:nowrap}' +
+        '#nn-timing .nn-trow{margin-top:.25em}' +
+        '#nn-timing .nn-tbtn{background:rgba(255,255,255,.14);border:0;border-radius:4px;color:#f5c518;font:inherit;font-weight:700;padding:.15em .7em;cursor:pointer}' +
+        '#nn-timing .nn-tnow{display:inline-block;min-width:5em}' +
+        '@media (orientation:portrait){#nn-timing{font-size:4vw}}' +
         '.nn-arrows{display:-webkit-flex;display:flex;line-height:1}' +
         '.nn-btn{background:none;border:0;color:#fff;cursor:pointer;font-size:.9em;padding:.15em .3em;opacity:.8}' +
         '.nn-btn:hover{opacity:1}' +
@@ -729,7 +734,7 @@
         ];
         if (withInfo) { items.push([[['i']], state.info ? 'Hide info' : 'Info', null, toggleInfo]); }
         if (subs.on && subs.known) {
-            items.push([[['\u2212', function () { delaySubs(-0.25); }], ['+', function () { delaySubs(0.25); }]], delayLabel()]);
+            items.push([[['\u2212', function () { shiftSubs(-1); }], ['+', function () { shiftSubs(1); }]], 'Subs ' + shiftLabel()]);
         }
         items.push([[['Back']], 'Close', null, hide],
             [[['']], 'Favourite', 'nn-k-red', toggleFavourite],
@@ -1819,6 +1824,14 @@
         var action = keyAction(e);
         if (!action) { return; }
 
+        // The subtitle timing bar takes Left and Right while it shows, and OK or Back closes it.
+        if (timing.node && (action === 'left' || action === 'right' || action === 'ok' || action === 'back')) {
+            if (action === 'left' || action === 'right') { shiftSubs(action === 'right' ? 1 : -1); } else { hideTiming(); }
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
+
         if (state.visible) {
             if (!videoPlaying()) { hide(); return; }
             if (state.guide && state.guideAuto) { state.guideAuto = false; clearTimeout(state.hideTimer); }
@@ -1943,21 +1956,56 @@
         subs.on = !subs.on;
         subs.told = !subs.on;
         store('subtitles', subs.on ? '1' : '0');
-        toast(subs.on ? 'Subtitles on' : 'Subtitles off', true);
+        if (subs.on) { showTiming('Subtitles on'); } else { hideTiming(); toast('Subtitles off', true); }
         subs.asked = 0;
         if (subs.on) { subsTick(); } else { drawSubs(''); }
         if (state.visible) { bumpHide(); render(); }
     }
 
-    // Later (+) or earlier (-), for a player that reports its position a little off. Kept on this device.
-    function delaySubs(by) {
-        subs.delay = Math.max(-10, Math.min(10, Math.round((subs.delay + by) * 100) / 100));
+    // Moves the subtitles for a player that reports its position a little off: + brings them forward, - holds them
+    // back, a quarter of a second at a time. Kept on this device.
+    function shiftSubs(dir) {
+        subs.delay = Math.max(-10, Math.min(10, Math.round((subs.delay - dir * 0.25) * 100) / 100));
         store('subtitleDelay', String(subs.delay));
-        bumpHide();
-        render();
+        showTiming(dir > 0 ? 'Advancing subtitles' : 'Delaying subtitles');
+        if (state.visible) { bumpHide(); render(); }
     }
 
-    function delayLabel() { return 'Subs ' + (subs.delay > 0 ? '+' : subs.delay < 0 ? '\u2212' : '') + Math.abs(subs.delay) + 's'; }
+    // How far they are brought forward (+) or held back (-).
+    function shiftLabel() { return (subs.delay < 0 ? '+' : subs.delay > 0 ? '\u2212' : '') + Math.abs(subs.delay) + 's'; }
+
+    // The timing bar: shows for a few seconds after the subtitles are turned on or moved. While it does, Left and Right
+    // move them, so any remote can, without a pointer.
+    var timing = { node: null, timer: null };
+
+    function showTiming(msg) {
+        ensureDom();
+        hideTiming();
+        var old = document.getElementById('nn-toast');
+        if (old) { old.remove(); }
+        var bar = el('div');
+        bar.id = 'nn-timing';
+        bar.appendChild(el('div', 'nn-tmsg', msg));
+        var row = el('div', 'nn-trow');
+        [['\u25C0 \u2212', -1], [shiftLabel(), 0], ['+ \u25B6', 1]].forEach(function (b) {
+            var node = el(b[1] ? 'button' : 'span', b[1] ? 'nn-tbtn' : 'nn-tnow', b[0]);
+            if (b[1]) {
+                node.title = b[1] > 0 ? 'Subtitles earlier' : 'Subtitles later';
+                node.onclick = function (e) { e.stopPropagation(); shiftSubs(b[1]); };
+            }
+            row.appendChild(node);
+        });
+        bar.appendChild(row);
+        document.body.appendChild(bar);
+        timing.node = bar;
+        timing.timer = setTimeout(hideTiming, 7000);
+    }
+
+    function hideTiming() {
+        clearTimeout(timing.timer);
+        if (timing.node && timing.node.parentNode) { timing.node.parentNode.removeChild(timing.node); }
+        timing.node = null;
+    }
 
     function subsVideo() {
         return document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
@@ -2081,6 +2129,7 @@
 
     function subsTick() {
         var video = subs.on ? subsVideo() : null;
+        if (timing.node && !videoPlaying()) { hideTiming(); }
         if (!video || !liveTvPlaying()) {
             if (subs.shown) { drawSubs(''); }
             return;
@@ -2180,7 +2229,7 @@
     // While the banner is open, a click outside it watches the channel being browsed.
     var isWebOs = /web0s|webos/i.test(navigator.userAgent);
     function onOutsideClick(e) {
-        if (!state.visible || !root || root.contains(e.target)) { return; }
+        if (!state.visible || !root || root.contains(e.target) || (timing.node && timing.node.contains(e.target))) { return; }
         if (e.target && e.target.closest && e.target.closest('.btnNowNext')) { return; }
         e.preventDefault();
         e.stopImmediatePropagation();

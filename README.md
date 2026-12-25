@@ -17,7 +17,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Number keys** tune straight to a channel number.
 - **One button does it all:** OK watches a channel, shows or hides programme details, and records, so it works on remotes without an Info button. The bottom row always says what OK will do next.
 - **Favourite channels:** a heart next to the clock shows whether a channel is a favourite (red) or not (outline). The red button marks or unmarks a favourite, and the green button lists only your favourites, in the banner and the full-screen guide, or every channel again. The choice is remembered on each device. Favourites are Jellyfin's own, so they also show in Jellyfin's TV guide.
-- **Subtitles on live channels:** the yellow button turns them on and off, and each device remembers it. Jellyfin can't show subtitles on live channels itself, so this works on channels from the [Pluto TV plugin](https://github.com/tescophil/jellyfin-plugin-plutotv) (1.2.19 or later) that have them. If they run early or late on a TV, use the − and + next to "Subs" in the banner's bottom row (with the pointer, mouse or a tap) while subtitles are on.
+- **Subtitles on live channels:** the yellow button turns them on and off, and each device remembers it. Jellyfin can't show subtitles on live channels itself, so this works on channels from the [Pluto TV plugin](https://github.com/tescophil/jellyfin-plugin-plutotv) (1.2.19 or later) that have them. If they run early or late on a TV, use Left (−) to delay them or Right (+) to bring them forward while the timing bar shows, which it does for a few seconds after you turn subtitles on: press yellow twice to bring it back. The − and + next to "Subs" in the banner's bottom row do the same. Each device keeps its own setting.
 - **Record from the banner:** record a single programme or the whole series, and cancel either. Red dots show what's scheduled. A series recording skips any episode that's already on air.
 - **Clean channel changes:** the new channel's logo shows on a black screen while its stream loads, instead of the old channel's logo flashing up.
 - **Details stay open:** once programme details are showing, they stay open while you browse or change channel, and when you switch back to the banner from the full-screen guide. The full-screen guide always shows them at the top.
@@ -61,7 +61,7 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 | Number keys | Tune to that channel number | Tune to that channel number |
 | Red / F | Open and mark or unmark the current channel as a favourite | Mark or unmark the channel shown as a favourite |
 | Green / N | Open with only the favourites listed, or all channels again | List only the favourites, or all channels again |
-| Yellow / S | Subtitles on or off | Subtitles on or off |
+| Yellow / S | Subtitles on or off. While the timing bar shows, Left delays them and Right brings them forward | The same |
 | Blue / G | Open the full-screen guide | Switch between the banner and the full-screen guide |
 | Back / Escape | (normal player behaviour) | Close |
 
