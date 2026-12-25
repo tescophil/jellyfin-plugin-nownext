@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.35.0.12",
+        "changelog": "CC badge: shows which channels have subtitles, next to the heart in the banner and after the channel name in the full-screen guide. Works for Pluto TV channels, with the Pluto TV plugin 1.2.20 or later; badges fill in as its daily check sees words in a channel's subtitles.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.0.12.zip",
+        "checksum": "2c783198bea22c4802d27e3e09a9a75b",
+        "timestamp": "2026-12-25T11:51:16Z"
+      },
+      {
+        "version": "1.35.0.11",
+        "changelog": "CC badge: shows which channels have subtitles, next to the heart in the banner and after the channel name in the full-screen guide. Works for Pluto TV channels, with the Pluto TV plugin 1.2.20 or later; badges fill in as its daily check sees words in a channel's subtitles.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.35.0.11.zip",
+        "checksum": "721f2751d48d310a8a35c8c51aac5d76",
+        "timestamp": "2026-12-25T11:51:16Z"
+      },
+      {
         "version": "1.34.1.12",
         "changelog": "Subtitle timing with any remote: turning subtitles on (yellow) shows a timing bar for a few seconds, and Left delays them while Right brings them forward. The - and + now work that way round too: - delays, + advances. Each TV keeps its own timing; one already set stays as it was, with the sign the other way round.",
         "targetAbi": "12.0.0.0",
