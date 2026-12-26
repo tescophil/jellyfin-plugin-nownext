@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.37.4.12",
+        "changelog": "Subtitles on TVs: they come back by themselves after rewinding or fast-forwarding, and their timing now goes by where the TV really started instead of an estimate. If you adjusted the timing on a TV, set it back to 0s first.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.4.12.zip",
+        "checksum": "3942e6422938f43f6b31a919c3a36fc9",
+        "timestamp": "2026-12-26T10:59:00Z"
+      },
+      {
+        "version": "1.37.4.11",
+        "changelog": "Subtitles on TVs: they come back by themselves after rewinding or fast-forwarding, and their timing now goes by where the TV really started instead of an estimate. If you adjusted the timing on a TV, set it back to 0s first.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.4.11.zip",
+        "checksum": "ff7484badd12956ac804f64d50b26dbe",
+        "timestamp": "2026-12-26T10:59:00Z"
+      },
+      {
         "version": "1.37.3.12",
         "changelog": "Subtitles: watching the same channel on two devices no longer stops them on one of them, and a channel no longer gets stuck without subtitles until the app is restarted after rewinding, fast-forwarding or changing channel quickly.",
         "targetAbi": "12.0.0.0",

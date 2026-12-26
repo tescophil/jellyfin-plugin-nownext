@@ -2027,7 +2027,7 @@
         on: stored('subtitles') === '1',
         delay: parseFloat(stored('subtitleDelay')) || 0,
         stream: null, known: false, track: null, rev: 0, start: null, hlsStart: null, edge: 0, edgeOffset: null,
-        src: '', id: null, edgeAt: 0, video: null, soughtTo: null, from: 0,
+        src: '', id: null, edgeAt: 0, from: 0, opening: null, waiting: false, close: false,
         cues: [], busy: false, asked: 0, told: false, shown: '', node: null
     };
 
@@ -2096,7 +2096,7 @@
     }
 
     function liveStreamId(video) {
-        var m = /[?&]LiveStreamId=([^&]+)/i.exec(video.currentSrc || video.src || '');
+        var m = /[?&]LiveStreamId=([^&#]+)/i.exec(video.currentSrc || video.src || '');
         if (m) { return decodeURIComponent(m[1]); }
         var pm = findPlaybackManager(), player = subsPlayer();
         try {
@@ -2107,10 +2107,16 @@
         }
     }
 
+    // TVs get the address of the stream itself, with its own id in it.
+    function streamFile(video) {
+        var m = /\/LiveStreamFiles\/([^\/?#]+)/i.exec(video.currentSrc || video.src || '');
+        return m ? m[1] : '';
+    }
+
     // Jellyfin runs an ffmpeg for every player that gets HLS. This says which one is ours.
     function playSessionId(video) {
         var player = subsPlayer(), hls = player && player._hlsPlayer;
-        var m = /[?&]PlaySessionId=([^&]+)/i.exec(hls && hls.url || video.currentSrc || video.src || '');
+        var m = /[?&]PlaySessionId=([^&#]+)/i.exec(hls && hls.url || video.currentSrc || video.src || '');
         return m ? decodeURIComponent(m[1]) : '';
     }
 
@@ -2138,13 +2144,47 @@
         subs.edgeOffset = null;
         subs.cues = [];
         subs.id = null;
-        subs.soughtTo = null;
         subs.from = 0;
+        subs.opening = null;
+        subs.waiting = false;
     }
 
+    // A TV that can't jump in a live stream asks for it again, and gets it from now on, while its clock may say anything. So
+    // for every connection it is noted what the clock said as the picture first moved: "from".
+    var clock = { video: null, src: '', from: 0, sought: null, moved: true, at: 0 };
+
     function noteSeek() {
-        subs.soughtTo = this.currentTime;
-        subs.edgeOffset = null;
+        clock.sought = this.currentTime;
+        clock.moved = false;
+        clock.at = this.currentTime;
+        if (!onHls(this)) { subs.edgeOffset = null; }
+    }
+
+    function watchClock(video) {
+        var src = video.currentSrc || video.src || '', at = video.currentTime;
+        if (video !== clock.video || src !== clock.src) {
+            if (video !== clock.video) {
+                if (clock.video) { clock.video.removeEventListener('seeking', noteSeek); }
+                video.addEventListener('seeking', noteSeek);
+            }
+            clock.video = video;
+            clock.src = src;
+            clock.from = 0;
+            clock.sought = null;
+            clock.moved = false;
+            clock.at = at;
+            return;
+        }
+        if (!clock.moved && !video.seeking && !video.paused) {
+            var step = at - clock.at;
+            if (step > 0 && step < 1) {
+                clock.moved = true;
+                var late = clock.sought === null ? -9 : clock.at - clock.sought;
+                // It counts from the first sound, and the first picture can be a few seconds later.
+                clock.from = late > -1.5 && late < 7 ? clock.sought : clock.at < 7 ? 0 : clock.at;
+            }
+        }
+        clock.at = at;
     }
 
     function loadedTo(video) {
@@ -2170,11 +2210,9 @@
                 return at + base;
             }
         } else if (subs.start !== null) {
+            if (at >= subs.from - 1 && possible(video, subs.start - subs.from)) { return at - subs.from + subs.start; }
             // Some players report the stream's own time instead of counting from zero.
             if (subs.start > 20 && at >= subs.start - 1 && possible(video, 0)) { return at; }
-            // A player that asked for the stream again to rewind or go forward got it from now, not from there.
-            if (subs.from && at >= subs.from - 1 && possible(video, subs.start - subs.from)) { return at - subs.from + subs.start; }
-            if (possible(video, subs.start)) { return at + subs.start; }
         } else if (subs.hlsStart !== null && subs.edgeOffset !== null && possible(video, subs.hlsStart) && subs.edgeOffset - subs.hlsStart < 40) {
             // A TV that plays HLS by itself counts from the first piece.
             return at + subs.hlsStart;
@@ -2225,7 +2263,7 @@
         subs.busy = true;
         subs.asked = Date.now();
         var src = subs.src;
-        request('GET', '/NowNext/Subtitles', { liveStreamId: stream, deviceId: creds().deviceId, playSessionId: playSessionId(video), hls: onHls(video), since: subs.rev }).then(function (r) {
+        request('GET', '/NowNext/Subtitles', { liveStreamId: stream, file: streamFile(video), deviceId: creds().deviceId, playSessionId: playSessionId(video), hls: onHls(video), since: subs.rev }).then(function (r) {
             if (!r || subs.stream !== stream || subs.src !== src) { return; }
             if (r.known && subs.id && r.id !== subs.id) {
                 // The channel was opened again: these are the subtitles since a point in the old stream
@@ -2238,7 +2276,10 @@
             subs.known = !!r.known;
             subs.track = r.track;
             if (typeof r.start === 'number') {
-                if (subs.start !== null && subs.start !== r.start) { subs.from = subs.soughtTo || 0; }
+                if (r.opening !== subs.opening) {
+                    subs.opening = r.opening;
+                    subs.waiting = true;
+                }
                 subs.start = r.start;
             }
             if (typeof r.hlsStart === 'number') { subs.hlsStart = r.hlsStart; }
@@ -2277,20 +2318,17 @@
     }
 
     function subsTick() {
-        var video = subs.on ? subsVideo() : null;
+        var video = subsVideo();
+        if (video) { watchClock(video); }
+        if (!subs.on) { video = null; }
         if (timing.node && !videoPlaying()) { hideTiming(); }
         if (!video || !liveTvPlaying()) {
             if (subs.shown) { drawSubs(''); }
             return;
         }
-        if (!subs.busy && Date.now() - subs.asked >= (subs.known && subs.track === false ? 15000 : 2000)) {
-            var stream = liveStreamId(video);
+        if (!subs.busy && Date.now() - subs.asked >= (subs.known && subs.track === false ? 15000 : subs.close ? 600 : 2000)) {
+            var stream = liveStreamId(video) || streamFile(video);
             var src = video.currentSrc || video.src || '';
-            if (video !== subs.video) {
-                if (subs.video) { subs.video.removeEventListener('seeking', noteSeek); }
-                video.addEventListener('seeking', noteSeek);
-                subs.video = video;
-            }
             if (stream !== subs.stream || src !== subs.src) {
                 subs.stream = stream;
                 subs.src = src;
@@ -2299,7 +2337,13 @@
             }
             if (stream) { askSubs(video, stream); } else { subs.asked = Date.now(); }
         }
-        var at = subs.cues.length ? subsPosition(video) : null;
+        if (subs.waiting && clock.moved) {
+            subs.from = clock.from;
+            subs.waiting = false;
+        }
+        var at = subs.cues.length && !subs.waiting ? subsPosition(video) : null;
+        // Right behind what is being sent, as after a jump on a TV, new subtitles are needed almost as they come in.
+        subs.close = at !== null && subs.edge > 0 && subs.edge + (Date.now() - subs.edgeAt) / 1000 - at < 8;
         if (at === null) { drawSubs(''); return; }
         at -= subs.delay;
         var now = [];
