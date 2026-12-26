@@ -2027,6 +2027,7 @@
         on: stored('subtitles') === '1',
         delay: parseFloat(stored('subtitleDelay')) || 0,
         stream: null, known: false, track: null, rev: 0, start: null, hlsStart: null, edge: 0, edgeOffset: null,
+        src: '', id: null, edgeAt: 0, video: null, soughtTo: null, from: 0,
         cues: [], busy: false, asked: 0, told: false, shown: '', node: null
     };
 
@@ -2106,12 +2107,53 @@
         }
     }
 
+    // Jellyfin runs an ffmpeg for every player that gets HLS. This says which one is ours.
+    function playSessionId(video) {
+        var player = subsPlayer(), hls = player && player._hlsPlayer;
+        var m = /[?&]PlaySessionId=([^&]+)/i.exec(hls && hls.url || video.currentSrc || video.src || '');
+        return m ? decodeURIComponent(m[1]) : '';
+    }
+
     // Jellyfin runs ffmpeg with "-max_delay 5000000", and its MPEG-TS pieces then start at twice that: 10 seconds more
     // than the stream's own clock. MP4 pieces keep the clock.
     function hlsShift(hls) {
         var level = hls.levels && hls.levels[Math.max(0, hls.currentLevel)];
         var pieces = level && level.details && level.details.fragments;
         return pieces && pieces.length && /\.ts(\?|$)/i.test(pieces[0].url || pieces[0].relurl || '') ? 10 : 0;
+    }
+
+    function onHls(video) {
+        var player = subsPlayer(), hls = player && player._hlsPlayer;
+        return !!(hls && hls.media === video) || /\.m3u8/i.test(video.currentSrc || video.src || '');
+    }
+
+    // Everything known about the stream goes: another one starts, also when it is the same channel again.
+    function forgetStream() {
+        subs.known = false;
+        subs.track = null;
+        subs.rev = 0;
+        subs.start = null;
+        subs.hlsStart = null;
+        subs.edge = 0;
+        subs.edgeOffset = null;
+        subs.cues = [];
+        subs.id = null;
+        subs.soughtTo = null;
+        subs.from = 0;
+    }
+
+    function noteSeek() {
+        subs.soughtTo = this.currentTime;
+        subs.edgeOffset = null;
+    }
+
+    function loadedTo(video) {
+        return video.buffered && video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
+    }
+
+    // Nothing can be loaded that wasn't sent yet, so a start that says so is not the player's.
+    function possible(video, start) {
+        return !subs.edge || Math.max(loadedTo(video), video.currentTime) + start <= subs.edge + (Date.now() - subs.edgeAt) / 1000 + 3;
     }
 
     // Where the player is on the stream's clock, in seconds, or null.
@@ -2129,8 +2171,13 @@
             }
         } else if (subs.start !== null) {
             // Some players report the stream's own time instead of counting from zero.
-            if (subs.start > 20 && at >= subs.start - 1) { return at; }
-            return at + subs.start;
+            if (subs.start > 20 && at >= subs.start - 1 && possible(video, 0)) { return at; }
+            // A player that asked for the stream again to rewind or go forward got it from now, not from there.
+            if (subs.from && at >= subs.from - 1 && possible(video, subs.start - subs.from)) { return at - subs.from + subs.start; }
+            if (possible(video, subs.start)) { return at + subs.start; }
+        } else if (subs.hlsStart !== null && subs.edgeOffset !== null && possible(video, subs.hlsStart) && subs.edgeOffset - subs.hlsStart < 40) {
+            // A TV that plays HLS by itself counts from the first piece.
+            return at + subs.hlsStart;
         }
         return subs.edgeOffset === null ? null : at + subs.edgeOffset;
     }
@@ -2177,12 +2224,23 @@
     function askSubs(video, stream) {
         subs.busy = true;
         subs.asked = Date.now();
-        request('GET', '/NowNext/Subtitles', { liveStreamId: stream, deviceId: creds().deviceId, since: subs.rev }).then(function (r) {
-            if (!r || subs.stream !== stream) { return; }
+        var src = subs.src;
+        request('GET', '/NowNext/Subtitles', { liveStreamId: stream, deviceId: creds().deviceId, playSessionId: playSessionId(video), hls: onHls(video), since: subs.rev }).then(function (r) {
+            if (!r || subs.stream !== stream || subs.src !== src) { return; }
+            if (r.known && subs.id && r.id !== subs.id) {
+                // The channel was opened again: these are the subtitles since a point in the old stream
+                forgetStream();
+                subs.asked = 0;
+                return;
+            }
+            if (r.known) { subs.id = r.id; }
             var newlyKnown = r.known !== subs.known;
             subs.known = !!r.known;
             subs.track = r.track;
-            if (typeof r.start === 'number') { subs.start = r.start; }
+            if (typeof r.start === 'number') {
+                if (subs.start !== null && subs.start !== r.start) { subs.from = subs.soughtTo || 0; }
+                subs.start = r.start;
+            }
             if (typeof r.hlsStart === 'number') { subs.hlsStart = r.hlsStart; }
             if (!subs.on) { return; }
             if (!r.known || r.track === false) {
@@ -2195,7 +2253,8 @@
             }
             subs.rev = r.rev || 0;
             subs.edge = r.edge || 0;
-            var loaded = video.buffered && video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0;
+            subs.edgeAt = Date.now();
+            var loaded = loadedTo(video);
             if (subs.edge && loaded) {
                 // Loading comes in bursts: the smallest difference seen is the nearest to the truth.
                 var offset = subs.edge - loaded;
@@ -2226,15 +2285,16 @@
         }
         if (!subs.busy && Date.now() - subs.asked >= (subs.known && subs.track === false ? 15000 : 2000)) {
             var stream = liveStreamId(video);
-            if (stream !== subs.stream) {
+            var src = video.currentSrc || video.src || '';
+            if (video !== subs.video) {
+                if (subs.video) { subs.video.removeEventListener('seeking', noteSeek); }
+                video.addEventListener('seeking', noteSeek);
+                subs.video = video;
+            }
+            if (stream !== subs.stream || src !== subs.src) {
                 subs.stream = stream;
-                subs.known = false;
-                subs.track = null;
-                subs.rev = 0;
-                subs.start = null;
-                subs.hlsStart = null;
-                subs.edgeOffset = null;
-                subs.cues = [];
+                subs.src = src;
+                forgetStream();
                 subs.since = Date.now();
             }
             if (stream) { askSubs(video, stream); } else { subs.asked = Date.now(); }
