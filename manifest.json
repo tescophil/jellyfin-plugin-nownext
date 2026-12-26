@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.37.3.12",
+        "changelog": "Subtitles: watching the same channel on two devices no longer stops them on one of them, and a channel no longer gets stuck without subtitles until the app is restarted after rewinding, fast-forwarding or changing channel quickly.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.3.12.zip",
+        "checksum": "bbf5607230568254e2e36afc062a2816",
+        "timestamp": "2026-12-26T09:45:45Z"
+      },
+      {
+        "version": "1.37.3.11",
+        "changelog": "Subtitles: watching the same channel on two devices no longer stops them on one of them, and a channel no longer gets stuck without subtitles until the app is restarted after rewinding, fast-forwarding or changing channel quickly.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.37.3.11.zip",
+        "checksum": "cf358d73067e123b24c71cd10e204b2a",
+        "timestamp": "2026-12-26T09:45:45Z"
+      },
+      {
         "version": "1.37.2.12",
         "changelog": "Full-screen guide: OK on a future programme schedules the recording on the first press (it used to seem to do nothing and turned on Info in the banner).",
         "targetAbi": "12.0.0.0",
