@@ -132,6 +132,8 @@ document.body.appendChild(s);
 
 It works in any app that uses the Jellyfin web client: browsers, Jellyfin Media Player / Desktop, the Android phone app, and the LG webOS and Samsung Tizen TV apps. It does not work in apps with their own native interface, such as the Android TV / Fire TV app, Swiftfin (iOS / Apple TV), Kodi or Infuse.
 
+**On a Fire TV or Android TV, install [GummyFin](https://github.com/tescophil/gummyfin) instead of the official Jellyfin app, and Now and Next will work.** GummyFin is a free app that shows the Jellyfin web client full screen, controlled with the remote. Its page has [step-by-step install instructions](https://github.com/tescophil/gummyfin#install-on-a-fire-tv), and you don't need a computer. Most Fire TV remotes have no coloured buttons, so press **Menu** for the full guide, or hold it for subtitles and favourites.
+
 ## Build from source
 
 ```
