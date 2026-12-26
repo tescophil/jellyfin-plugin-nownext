@@ -31,10 +31,10 @@ public class NowNextController : ControllerBase
     [Authorize]
     [Produces(MediaTypeNames.Application.Json)]
     public async Task<ActionResult> GetSubtitles(
-        [FromServices] IMediaSourceManager sources, [FromQuery] string liveStreamId, [FromQuery] string? deviceId, [FromQuery] string? playSessionId, [FromQuery] bool hls, [FromQuery] long since, CancellationToken ct)
+        [FromServices] IMediaSourceManager sources, [FromQuery] string liveStreamId, [FromQuery] string? file, [FromQuery] string? deviceId, [FromQuery] string? playSessionId, [FromQuery] bool hls, [FromQuery] long since, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        return Content(await LiveStreamWatcher.AnswerAsync(sources, liveStreamId, deviceId ?? string.Empty, playSessionId ?? string.Empty, hls, since, ct).ConfigureAwait(false), MediaTypeNames.Application.Json);
+        return Content(await LiveStreamWatcher.AnswerAsync(sources, liveStreamId, file ?? string.Empty, HttpContext, deviceId ?? string.Empty, playSessionId ?? string.Empty, hls, since, ct).ConfigureAwait(false), MediaTypeNames.Application.Json);
     }
 
     /// <summary>The channels that have subtitles, for the CC badge: those where words were seen, and those that only say so.</summary>

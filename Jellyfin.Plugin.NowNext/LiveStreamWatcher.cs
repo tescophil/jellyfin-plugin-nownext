@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text.Json.Nodes;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaEncoding;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,8 +61,9 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
     /// <inheritdoc />
     public Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
-        // Players that get the stream as it is ask for /Videos/{id}/stream.ts?Static=true&LiveStreamId=...
-        // Jellyfin's own ffmpeg, which makes HLS for the others, reads /LiveTv/LiveStreamFiles/{unique id}/stream.ts.
+        // Players that get the stream as it is ask for /Videos/{id}/stream.ts?Static=true&LiveStreamId=... or, on TVs, for
+        // /LiveTv/LiveStreamFiles/{unique id}/stream.ts, which says nothing about who asks. Jellyfin's own ffmpeg, which makes
+        // HLS for the others, reads that last one too.
         var query = context.HttpContext.Request.Query;
         var path = context.HttpContext.Request.Path.Value ?? string.Empty;
         var stream = path.Contains("/Videos/", StringComparison.OrdinalIgnoreCase) ? query["LiveStreamId"].ToString()
@@ -69,7 +72,7 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
         if (context.Result is FileStreamResult file && stream.Length > 0)
         {
             var key = Interlocked.Increment(ref _next);
-            var opening = new Opening(stream, query["DeviceId"].ToString());
+            var opening = new Opening(key, stream, query["DeviceId"].ToString(), context.HttpContext);
             Openings[key] = opening;
             foreach (var old in Openings.Where(o => o.Value.Closed is { } closed && closed < DateTime.UtcNow.AddMinutes(-10)))
             {
@@ -85,13 +88,15 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
     /// <summary>Answers a player that shows subtitles.</summary>
     /// <param name="sources">To find Jellyfin's open live streams.</param>
     /// <param name="liveStreamId">Jellyfin's id for the stream the player has.</param>
+    /// <param name="file">The stream's unique id, if the player's address has it. After a jump the live stream id may be out of date.</param>
+    /// <param name="asker">The player's request.</param>
     /// <param name="deviceId">The player's device.</param>
     /// <param name="playSessionId">What the player calls this playback, if it gets HLS.</param>
     /// <param name="hls">Whether the player gets HLS.</param>
     /// <param name="since">The last revision it has.</param>
     /// <param name="ct">Stops it.</param>
-    /// <returns>JSON: known (whether a plugin has this stream), id (the plugin's id for it), start (the stream's time where the player began, if seen), hlsStart (where Jellyfin's own ffmpeg began, for players on HLS), and what the plugin answers.</returns>
-    public static async Task<string> AnswerAsync(IMediaSourceManager sources, string liveStreamId, string deviceId, string playSessionId, bool hls, long since, CancellationToken ct)
+    /// <returns>JSON: known (whether a plugin has this stream), id (the plugin's id for it), opening (which connection the player has), start (the stream's time where the player began, if seen), hlsStart (where Jellyfin's own ffmpeg began, for players on HLS), and what the plugin answers.</returns>
+    public static async Task<string> AnswerAsync(IMediaSourceManager sources, string liveStreamId, string file, HttpContext asker, string deviceId, string playSessionId, bool hls, long since, CancellationToken ct)
     {
         // Jellyfin gives a channel the same live stream id every time it is opened, and a TV can hold on to an old connection
         // for as long as its app runs, so what was seen before only counts while its stream is still being sent.
@@ -99,18 +104,23 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
         bool Ended(Opening o) => o.Scan.ServiceName is { } name && shared?.ContainsKey(name) != true;
 
         // The one still being read, the newest if there are more: some players open a stream twice.
-        Opening? Last(string stream, string? device) => Openings.OrderBy(o => o.Value.Closed == null).ThenBy(o => o.Key).Select(o => o.Value)
-            .LastOrDefault(o => o.LiveStreamId == stream && (device == null || o.DeviceId == device) && o.Scan.Start != null && !Ended(o));
+        Opening? Last(Func<Opening, bool> of) => Openings.Values.OrderBy(o => o.Closed == null).ThenBy(o => o.Key)
+            .LastOrDefault(o => of(o) && o.Scan.Start != null && !Ended(o));
 
         // A player on HLS may have had the stream as it is before: Jellyfin changes over when a player runs into trouble.
-        var opening = hls ? null : Last(liveStreamId, deviceId);
-        var unique = sources.GetLiveStreamInfo(liveStreamId)?.UniqueId;
-        var made = unique != null ? Made(unique, playSessionId) ?? Last(unique, null) : null;
+        var unique = file.Length > 0 ? file : sources.GetLiveStreamInfo(liveStreamId)?.UniqueId;
+        var address = asker.Connection.RemoteIpAddress;
+        var agent = asker.Request.Headers.UserAgent.ToString();
+        var opening = hls ? null : Last(o => (o.LiveStreamId == liveStreamId && o.DeviceId == deviceId)
+            || (o.LiveStreamId == unique && Equals(o.Address, address) && (!o.FromServer || o.Agent == agent)));
+        var made = unique != null ? Made(unique, playSessionId) ?? Last(o => o.LiveStreamId == unique && o.FromServer) ?? Last(o => o.LiveStreamId == unique) : null;
         var id = opening?.Scan.ServiceName ?? made?.Scan.ServiceName ?? await IdAsync(sources, liveStreamId, unique, shared, ct).ConfigureAwait(false);
         var answer = id != null && shared != null && shared.TryGetValue(id, out var ask) ? JsonNode.Parse(ask(since))!.AsObject() : new JsonObject();
         answer["known"] = answer.Count > 0;
         answer["id"] = id;
+        answer["opening"] = opening?.Key;
         answer["start"] = opening?.Scan.Start;
+        answer["firstPicture"] = opening?.Scan.FirstPicture;
         answer["hlsStart"] = made?.Scan.Start;
         return answer.ToJsonString();
     }
@@ -126,7 +136,7 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
         lock (Makings)
         {
             return making.Opening ??= Openings.Where(o => o.Key > making.From && o.Key <= making.To && o.Value.LiveStreamId == stream && o.Value.Scan.Start != null)
-                .OrderBy(o => o.Key).Select(o => o.Value).FirstOrDefault(o => !Makings.Values.Any(m => ReferenceEquals(m.Opening, o)));
+                .OrderByDescending(o => o.Value.FromServer).ThenBy(o => o.Key).Select(o => o.Value).FirstOrDefault(o => !Makings.Values.Any(m => ReferenceEquals(m.Opening, o)));
         }
     }
 
@@ -193,8 +203,17 @@ public class LiveStreamWatcher : IAsyncResultFilter, IAsyncActionFilter
         public Opening? Opening { get; set; }
     }
 
-    private sealed class Opening(string liveStreamId, string deviceId)
+    private sealed class Opening(long key, string liveStreamId, string deviceId, HttpContext asker)
     {
+        public long Key { get; } = key;
+
+        public IPAddress? Address { get; } = asker.Connection.RemoteIpAddress;
+
+        public string Agent { get; } = asker.Request.Headers.UserAgent.ToString();
+
+        /// <summary>Gets a value indicating whether this server asked itself, as its ffmpeg does.</summary>
+        public bool FromServer { get; } = asker.Connection.RemoteIpAddress is { } from && (IPAddress.IsLoopback(from) || from.Equals(asker.Connection.LocalIpAddress));
+
         public string LiveStreamId { get; } = liveStreamId;
 
         public string DeviceId { get; } = deviceId;

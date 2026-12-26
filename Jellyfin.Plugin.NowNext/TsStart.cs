@@ -20,8 +20,11 @@ public sealed class TsStart
     /// <summary>Gets the first timestamp in seconds: the picture's or the sound's, whichever comes first. Null until both are seen.</summary>
     public double? Start => _video is { } v && (_audio != null || Bytes > 1024 * 1024) ? (_audio is { } a && Math.Abs(a - v) < 5 ? Math.Min(a, v) : v) : null;
 
+    /// <summary>Gets the timestamp of the first picture that can be shown by itself, in seconds: a player that joins shows nothing before it.</summary>
+    public double? FirstPicture { get; private set; }
+
     /// <summary>Gets a value indicating whether there is nothing more to look for.</summary>
-    public bool Done => (Start != null && ServiceName != null) || Bytes > 8 * 1024 * 1024;
+    public bool Done => (Start != null && ServiceName != null && FirstPicture != null) || Bytes > 8 * 1024 * 1024;
 
     /// <summary>Looks at the next part.</summary>
     /// <param name="data">The part, of any length.</param>
@@ -88,6 +91,10 @@ public sealed class TsStart
             if (body[3] is >= 0xE0 and <= 0xEF)
             {
                 _video ??= pts;
+                if (adaptation == 3 && p[4] > 0 && (p[5] & 0x40) != 0)
+                {
+                    FirstPicture ??= pts;
+                }
             }
             else if (body[3] is >= 0xC0 and <= 0xDF or 0xBD)
             {
