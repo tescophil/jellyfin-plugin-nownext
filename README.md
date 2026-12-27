@@ -110,6 +110,12 @@ Programmes that aren't part of a series skip steps 3 and 4. A series recording o
 2. Open **Catalog**, find **Now and Next** under Live TV and install it.
 3. Restart Jellyfin, then reload the web page (Ctrl+F5, or clear the cache in TV apps).
 
+**Want the other plugins too?** Use this address instead, in the same place. It lists Now and Next together with BBC TV, Pluto TV, Plex TV, Stream Monitor and WhisperSubs, so one repository covers them all ([jellyfin-plugins](https://github.com/tescophil/jellyfin-plugins)):
+
+```
+https://raw.githubusercontent.com/tescophil/jellyfin-plugins/main/manifest.json
+```
+
 Jellyfin picks the right build for your server: versions ending `.12` are for Jellyfin 12.x, and versions ending `.11` are for 10.11.x.
 
 Settings are under Dashboard > Plugins > Now and Next.
