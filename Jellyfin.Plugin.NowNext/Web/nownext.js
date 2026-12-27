@@ -2361,6 +2361,79 @@
         drawSubs(now.map(function (c) { return c.t; }).join('\n'), parts);
     }
 
+    /* ---------- On Now on the home page ---------- */
+
+    // Jellyfin only loads the home page's On Now row once: going back to the page shows the same
+    // cards again, however old. The row knows how to load itself, it just isn't asked to.
+    // This leans on how Jellyfin builds its home page. If that changes, or there is no Live TV section,
+    // no row is found and nothing happens. Errors stay in here, so the guide always carries on.
+    function safely(work) {
+        return function (e) {
+            try { work(e); } catch (err) { /* the home page isn't as expected: leave it alone */ }
+        };
+    }
+
+    function onNowRows(within) {
+        return Array.prototype.filter.call(within.querySelectorAll('#homeTab .itemsContainer'), function (row) {
+            // The Live TV section is the one with the Programs, Guide, Channels... buttons above its row.
+            return typeof row.fetchData === 'function' && typeof row.getItemsHtml === 'function' &&
+                typeof row.refreshItems === 'function' &&
+                row.parentContainer && typeof row.parentContainer.querySelector === 'function' && row.parentContainer.querySelector('a[href*="livetv?tab="]');
+        });
+    }
+
+    // Jellyfin moves the focus to the first card when the programme it was on has ended.
+    // Put it on what that channel shows now instead.
+    function keepOnNowFocus(row) {
+        if (row.__nowNextFocus) { return; }
+        row.__nowNextFocus = true;
+        var html = row.getItemsHtml, after = row.afterRefresh, was = null;
+        var note = safely(function () {
+            was = null;
+            var card = document.activeElement;
+            if (card && row.contains(card)) { was = { id: card.getAttribute('data-id'), channel: card.getAttribute('data-channelid') }; }
+        });
+        var restore = safely(function () {
+            if (!was || !was.channel || row.querySelector('[data-id="' + was.id + '"]')) { return; }
+            var card = row.querySelector('[data-channelid="' + was.channel + '"]');
+            if (card) { card.focus(); }
+        });
+        // Jellyfin's own functions get exactly what it gave them, and still run if ours fail.
+        row.getItemsHtml = function () { note(); return html.apply(row, arguments); };
+        row.afterRefresh = function () {
+            var result = after ? after.apply(row, arguments) : undefined;
+            restore();
+            return result;
+        };
+    }
+
+    // Leaving the home page: have the row load again when the page comes back.
+    var onViewHide = safely(function (e) {
+        if (!e.target || e.target.id !== 'indexPage') { return; }
+        onNowRows(e.target).forEach(function (row) {
+            keepOnNowFocus(row);
+            row.needsRefresh = true;
+        });
+    });
+
+    // While the home page is showing (or the TV wakes up on it), load the row again once a programme
+    // in it has ended.
+    var refreshOnNow = safely(function () {
+        var page = document.querySelector('#indexPage:not(.hide)');
+        if (!page || document.hidden) { return; }
+        var now = Date.now();
+        onNowRows(page).forEach(function (row) {
+            if (row.paused || now - (row.__nowNextAt || 0) < 60000) { return; }
+            var ended = Array.prototype.some.call(row.querySelectorAll('[data-enddate]'), function (card) {
+                return new Date(card.getAttribute('data-enddate')).getTime() <= now;
+            });
+            if (!ended) { return; }
+            row.__nowNextAt = now;
+            keepOnNowFocus(row);
+            Promise.resolve(row.refreshItems()).catch(function () { /* try again in a minute */ });
+        });
+    });
+
     /* ---------- lifecycle ---------- */
 
     // Drop programmes that have ended, so the one that has just started moves into place
@@ -2397,6 +2470,7 @@
     }
 
     function tick() {
+        refreshOnNow();
         if (videoPlaying()) {
             refreshSession().then(function (sess) { ensureOsdButton(); warmUp(); return sess; });
             dropEnded();
@@ -2443,6 +2517,7 @@
     ['mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'touchend'].forEach(function (t) {
         window.addEventListener(t, onOutsideClick, true);
     });
+    document.addEventListener('viewbeforehide', onViewHide, true);
     document.addEventListener('mousemove', ensureOsdButton, { passive: true });
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
