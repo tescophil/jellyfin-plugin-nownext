@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.38.1.12",
+        "changelog": "Fixes the version number: 1.38.0 showed as 1.0.0.0 with an unknown repository once Jellyfin had restarted. Nothing else has changed since 1.38.0.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.38.1.12.zip",
+        "checksum": "eec2024e11339042f8bd7429dbfd9eb8",
+        "timestamp": "2026-12-27T23:49:40Z"
+      },
+      {
+        "version": "1.38.1.11",
+        "changelog": "Fixes the version number: 1.38.0 showed as 1.0.0.0 with an unknown repository once Jellyfin had restarted. Nothing else has changed since 1.38.0.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.38.1.11.zip",
+        "checksum": "8eba7c7c759eb7aeb706cbfe85e42872",
+        "timestamp": "2026-12-27T23:49:40Z"
+      },
+      {
         "version": "1.38.0.12",
         "changelog": "Home page: the On Now row under Live TV loads again when you go back to the home page, and when a programme in it ends while the page is showing. It used to stay as it was when the app started.",
         "targetAbi": "12.0.0.0",
