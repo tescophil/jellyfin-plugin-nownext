@@ -2725,7 +2725,9 @@
         var g = { el: el, scroller: scroller, grid: grid, ids: options.channelIds.split(','), start: new Date(options.MinEndDate).getTime(), kinds: guideKinds, state: [], ready: false };
         // Jellyfin loads the guide again every 15 minutes, and keeps its place: start with the rows on screen, and the one the remote is on.
         var count = Math.min(30, Math.ceil(window.innerHeight / 60) + 2), top = 0, view = guideView(g), row = focusedRow(g);
-        if (view) { top = Math.max(0, Math.min(view.top - 2, g.ids.length - count)); }
+        // Its next page of channels (it lists 500 at a time) starts at the top.
+        g.turned = !!el.__nowNextGuide && (el.__nowNextGuide.kinds.StartIndex || 0) !== (g.kinds.StartIndex || 0);
+        if (view && !g.turned) { top = Math.max(0, Math.min(view.top - 2, g.ids.length - count)); }
         g.first = [];
         for (var i = top; i < Math.min(top + count, g.ids.length); i++) { g.first.push(i); }
         var at = row ? g.ids.indexOf(row.getAttribute('data-channelid')) : -1;
@@ -2761,6 +2763,7 @@
             return;
         }
         g.first.forEach(function (n) { g.state[n] = 2; });
+        if (g.turned && typeof g.scroller.scrollToPosition === 'function') { g.scroller.scrollToPosition(0, true); }
         noteLabels(g);
         if (tvLayout()) {
             for (i = 0; i < rows.length; i++) { if (!g.state[i]) { waitingCell(rows[i]); } }

@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.40.2.12",
+        "changelog": "With more than 500 channels, the second page of Jellyfin's TV guide opens at its first channel again. In 1.40.0 and 1.40.1, on TVs it could open near the end with nothing highlighted on screen.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.40.2.12.zip",
+        "checksum": "0df750626d52f60850448ce7850611c0",
+        "timestamp": "2026-12-31T19:29:11Z"
+      },
+      {
+        "version": "1.40.2.11",
+        "changelog": "With more than 500 channels, the second page of Jellyfin's TV guide opens at its first channel again. In 1.40.0 and 1.40.1, on TVs it could open near the end with nothing highlighted on screen.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.40.2.11.zip",
+        "checksum": "96ff79ba7ee3907857b93491dcac82e3",
+        "timestamp": "2026-12-31T19:29:11Z"
+      },
+      {
         "version": "1.40.1.12",
         "changelog": "Fixed the plugin's version showing as 1.0.0.0 and its logo missing in the dashboard, which came in with 1.40.0.",
         "targetAbi": "12.0.0.0",
