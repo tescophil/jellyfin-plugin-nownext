@@ -2492,7 +2492,7 @@
             var section = el('div', 'verticalSection');
             var title = el('div', 'sectionTitleContainer sectionTitleContainer-cards padded-left');
             var link = el('a', 'button-flat button-flat-mini sectionTitleTextButton emby-button');
-            link.href = '#/list?type=Programs&genreId=' + encodeURIComponent(c.Id) + '&serverId=' + encodeURIComponent(serverId() || '');
+            link.href = '#/list?type=Programs&genreId=' + encodeURIComponent(c.Id) + (c.NotMovies ? '&IsMovie=false' : '') + '&serverId=' + encodeURIComponent(serverId() || '');
             var name = el('h2', 'sectionTitle sectionTitle-cards', c.Name);
             name.style.cssText = 'display:inline-block;vertical-align:middle';
             link.appendChild(name);
@@ -2508,7 +2508,7 @@
             items.style.minHeight = '14em';
             if (home.modern && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { addArrows(section, items); }
             rows.box.appendChild(section);
-            return { id: c.Id, name: c.Name, section: section, items: items, at: 0 };
+            return { id: c.Id, name: c.Name, notMovies: c.NotMovies, section: section, items: items, at: 0 };
         });
     }
 
@@ -2543,7 +2543,7 @@
         rows.busy = true;
         var scrollX = rows.home.scrollX;
         request('GET', '/LiveTv/Programs', {
-            userId: creds().userId, genreIds: next.id, hasAired: false, limit: scrollX ? 24 : 9, enableTotalRecordCount: false,
+            userId: creds().userId, genreIds: next.id, isMovie: next.notMovies ? false : undefined, hasAired: false, limit: scrollX ? 24 : 9, enableTotalRecordCount: false,
             enableUserData: false, fields: 'ChannelInfo,PrimaryImageAspectRatio', enableImageTypes: 'Primary,Thumb', imageTypeLimit: 1
         }).then(function (res) {
             next.at = Date.now();

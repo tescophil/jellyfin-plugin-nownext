@@ -6,11 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Jellyfin.Plugin.NowNext;
 
-/// <summary>One category in the TV guide.</summary>
-/// <param name="Id">The id of Jellyfin's genre of that name, which programmes can be looked up by.</param>
+/// <summary>One row: a category in the TV guide, or several that mean the same.</summary>
+/// <param name="Id">The ids of Jellyfin's genres of those names, with commas between, which programmes can be looked up by.</param>
 /// <param name="Name">Its name.</param>
-/// <param name="Programmes">How many programmes that are on now or still to come have it.</param>
-public sealed record GuideCategory(Guid Id, string Name, int Programmes);
+/// <param name="NotMovies">Whether to leave out programmes that are in Jellyfin's own Movies row.</param>
+public sealed record GuideCategory(string Id, string Name, bool NotMovies);
 
 /// <summary>
 /// The categories of the programmes in Jellyfin's TV guide, whichever tuner or plugin they came from, for the extra rows
@@ -26,6 +26,29 @@ public sealed class GuideCategories
     {
         "movie", "movies", "film", "films", "sport", "sports", "news", "kids", "children", "children's"
     };
+
+    /// <summary>The row for film categories. Jellyfin has its own row for films, so this only holds those it doesn't count as one.</summary>
+    private const string Film = "Film";
+
+    /// <summary>What goes in a row together, by name as <see cref="Plain"/> gives it. The sources each have their own names.</summary>
+    private static readonly Dictionary<string, string> Together = new (string Row, string[] Names)[]
+    {
+        ("Adventure", ["adventure", "adventures"]),
+        ("Animation", ["animation", "animated"]),
+        ("Comedy", ["comedy", "comedy drama"]),
+        ("Family Drama", ["family drama", "family dramas"]),
+        (Film, ["film comedy", "film drama", "film family", "film fantasy", "film noir"]),
+        ("Food", ["food", "food and cooking", "food and home"]),
+        ("Horror", ["horror", "horror classics"]),
+        ("Romance", ["romance", "indie romance", "romance classics"]),
+        ("Romantic Drama", ["romantic drama", "romantic dramas"]),
+        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure"]),
+        ("Science", ["science", "science and nature"]),
+        ("Suspense & Thrillers", ["suspense", "suspense and thrillers", "thriller", "thrillers"])
+    }.SelectMany(g => g.Names.Select(n => (n, g.Row))).ToDictionary(p => p.n, p => p.Row);
+
+    /// <summary>Not categories at all, but what a source says when it has none.</summary>
+    private static readonly HashSet<string> Nothing = ["no info", "no info available", "no information", "no information available"];
 
     private readonly IDbContextFactory<JellyfinDbContext> _database;
     private readonly ILibraryManager _library;
@@ -59,7 +82,18 @@ public sealed class GuideCategories
         }
     }
 
-    internal static bool HasOwnRow(string name) => OwnRows.Contains(name.Trim());
+    /// <summary>The row a category goes in, or null for none.</summary>
+    internal static string? RowOf(string name)
+    {
+        var plain = Plain(name);
+        return plain.Length == 0 || OwnRows.Contains(name.Trim()) || Nothing.Contains(plain) ? null : Together.GetValueOrDefault(plain, name.Trim());
+    }
+
+    /// <summary>A name in small letters with only single spaces between the words, and "and" for "&amp;".</summary>
+    private static string Plain(string name) => string.Join(
+        ' ',
+        new string(name.Replace("&", " and ", StringComparison.Ordinal).Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private async Task<IReadOnlyList<GuideCategory>> ReadAsync(CancellationToken ct)
     {
@@ -73,13 +107,15 @@ public sealed class GuideCategories
                 .Where(m => m.ItemValue.Type == ItemValueType.Genre && m.Item.Type == type && m.Item.EndDate > now)
                 .Select(m => new { m.ItemValue.CleanValue, m.ItemValue.Value })
                 .GroupBy(v => v.CleanValue)
-                .Select(g => new { Name = g.Min(v => v.Value), Programmes = g.Count() })
+                .Select(g => g.Min(v => v.Value))
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
 
             return found
-                .Where(c => !string.IsNullOrWhiteSpace(c.Name) && !HasOwnRow(c.Name))
-                .Select(c => new GuideCategory(_library.GetGenre(c.Name!).Id, c.Name!.Trim(), c.Programmes))
+                .Select(name => (Name: name ?? string.Empty, Row: RowOf(name ?? string.Empty)))
+                .Where(c => c.Row is not null)
+                .GroupBy(c => c.Row!, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new GuideCategory(string.Join(',', g.Select(c => _library.GetGenre(c.Name).Id.ToString("N"))), g.Key, g.Key == Film))
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }

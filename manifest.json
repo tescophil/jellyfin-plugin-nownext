@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.39.1.12",
+        "changelog": "Category rows on Live TV's Programs page: categories that mean the same now share a row, such as Adventure and Adventures, or Suspense and Thrillers. The No Info Available row is gone.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.1.12.zip",
+        "checksum": "d6c8562f29790fbe7f91028c8d7a0826",
+        "timestamp": "2026-12-31T15:44:32Z"
+      },
+      {
+        "version": "1.39.1.11",
+        "changelog": "Category rows on Live TV's Programs page: categories that mean the same now share a row, such as Adventure and Adventures, or Suspense and Thrillers. The No Info Available row is gone.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.1.11.zip",
+        "checksum": "6f6391dc033cedd45d9fc5ba874b2ec2",
+        "timestamp": "2026-12-31T15:44:32Z"
+      },
+      {
         "version": "1.39.0.12",
         "changelog": "Live TV's Programs page: a row for every category in the TV guide, such as Comedy or Documentary, below Jellyfin's own rows. Can be turned off in the settings.",
         "targetAbi": "12.0.0.0",
