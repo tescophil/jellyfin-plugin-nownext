@@ -40,9 +40,8 @@ public sealed class GuideCategories
         (Film, ["film comedy", "film drama", "film family", "film fantasy", "film noir"]),
         ("Food", ["food", "food and cooking", "food and home"]),
         ("Horror", ["horror", "horror classics"]),
-        ("Romance", ["romance", "indie romance", "romance classics"]),
-        ("Romantic Drama", ["romantic drama", "romantic dramas"]),
-        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure"]),
+        ("Romance", ["romance", "indie romance", "romance classics", "romantic drama", "romantic dramas"]),
+        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure", "sci fi", "science fiction", "science fiction and fantasy", "fantasy"]),
         ("Science", ["science", "science and nature"]),
         ("Suspense & Thrillers", ["suspense", "suspense and thrillers", "thriller", "thrillers"])
     }.SelectMany(g => g.Names.Select(n => (n, g.Row))).ToDictionary(p => p.n, p => p.Row);

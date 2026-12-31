@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.39.3.12",
+        "changelog": "Category rows on Live TV's Programs page: Romantic Drama is now part of Romance, and Science Fiction and Fantasy are part of Sci-Fi & Fantasy.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.3.12.zip",
+        "checksum": "e0befbeb95e80e01741e1b6f10a0f59c",
+        "timestamp": "2026-12-31T15:55:06Z"
+      },
+      {
+        "version": "1.39.3.11",
+        "changelog": "Category rows on Live TV's Programs page: Romantic Drama is now part of Romance, and Science Fiction and Fantasy are part of Sci-Fi & Fantasy.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.3.11.zip",
+        "checksum": "b7a6244df492af52fb653621d6859843",
+        "timestamp": "2026-12-31T15:55:06Z"
+      },
+      {
         "version": "1.39.2.12",
         "changelog": "On TVs, the remote now always stops on the row titles, and shows it, on Live TV's Programs page, so OK can open the whole category. Before, it skipped them unless you were at the start of a row. This includes Jellyfin's own rows.",
         "targetAbi": "12.0.0.0",
