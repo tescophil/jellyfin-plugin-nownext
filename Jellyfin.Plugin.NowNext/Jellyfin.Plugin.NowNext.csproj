@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <RootNamespace>Jellyfin.Plugin.NowNext</RootNamespace>
+    <!-- Releases must be built with -p:AssemblyVersion=<version> -p:FileVersion=<version>: Jellyfin shows this version, and finds the logo by it. -->
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
     <Nullable>enable</Nullable>
