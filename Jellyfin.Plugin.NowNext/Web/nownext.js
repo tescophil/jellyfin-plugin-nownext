@@ -4,7 +4,7 @@
     if (window.__nowNextLoaded) { return; }
     window.__nowNextLoaded = true;
 
-    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name', CategoryRows: false };
+    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name', CategoryRows: false, FasterGuide: true };
 
     var state = {
         channels: [],    // the channels listed: all of them, or only the favourites
@@ -105,8 +105,10 @@
         });
     }
 
+    var configReady = Promise.resolve();
+
     function loadConfig() {
-        fetch(serverBase() + '/NowNext/config').then(function (r) { return r.json(); })
+        configReady = fetch(serverBase() + '/NowNext/config').then(function (r) { return r.json(); })
             .then(function (c) {
                 var order = cfg.ChannelOrder;
                 Object.assign(cfg, c);
@@ -2663,6 +2665,376 @@
         rowsTimer = setTimeout(function () { rowsTimer = null; checkRows(); }, 150);
     }
 
+    /* ---------- Jellyfin's own TV guide ---------- */
+
+    // Jellyfin's guide asks for a whole day of programmes on up to 500 channels at once, and makes a button for every one
+    // before it shows anything. Here that request only gets the channels on screen. Jellyfin draws its guide with those, the
+    // other rows empty, and they are filled in shortly before they are scrolled to, exactly as Jellyfin would have.
+    // Rows have a fixed height, so nothing moves. If the page isn't as expected, Jellyfin gets the full answer after all.
+    var GUIDE_MIN = 25;   // with fewer channels than this, Jellyfin's way is fine
+    var GUIDE_BATCH = 12; // rows asked for at a time
+    var GUIDE_KEEP = 60;  // rows further than this from the screen are emptied again, so that a TV doesn't run out of breath
+    var guideBroken = false, guideKinds = {};
+
+    function patchGuide() {
+        var owner = window.ApiClient;
+        while (owner && !Object.prototype.hasOwnProperty.call(owner, 'getLiveTvPrograms')) { owner = Object.getPrototypeOf(owner); }
+        if (!owner || owner.getLiveTvPrograms.__nowNext) { return; }
+        var original = owner.getLiveTvPrograms;
+        owner.getLiveTvPrograms = function (options) {
+            var api = this, args = arguments;
+            if (!isGuideQuery(options)) { return original.apply(api, args); }
+            return configReady.then(function () {
+                var g = null;
+                try { g = cfg.FasterGuide && !guideBroken ? startGuide(options) : null; } catch (err) { g = null; }
+                if (!g) { return original.apply(api, args); }
+                g.fetch = function (from) {
+                    return original.call(api, Object.assign({}, options, { channelIds: from.map(function (i) { return g.ids[i]; }).join(',') }));
+                };
+                return g.fetch(g.first).then(function (res) {
+                    // Jellyfin draws the guide as soon as it has this, so the timer finds it drawn.
+                    setTimeout(function () { attachGuide(g); }, 0);
+                    return res;
+                });
+            });
+        };
+        owner.getLiveTvPrograms.__nowNext = true;
+        // The kinds of programme picked in the guide's menu are only in its request for the channels, just before.
+        var channels = owner.getLiveTvChannels;
+        if (typeof channels !== 'function') { return; }
+        owner.getLiveTvChannels = function (options) {
+            if (options && options.AddCurrentProgram === false && options.EnableUserData === false) { guideKinds = options; }
+            return channels.apply(this, arguments);
+        };
+    }
+
+    function isGuideQuery(o) {
+        return !!o && typeof o.channelIds === 'string' && !!o.MaxStartDate && !!o.MinEndDate && o.EnableImages === false &&
+            o.channelIds.split(',').length > GUIDE_MIN;
+    }
+
+    // The guide being shown. Pages that were left stay in the document, hidden.
+    function guideElement() {
+        return Array.prototype.filter.call(document.querySelectorAll('.tvguide'), function (e) { return e.offsetWidth; })[0] || null;
+    }
+
+    function startGuide(options) {
+        var el = guideElement();
+        var scroller = el && el.querySelector('.guideVerticalScroller'), grid = el && el.querySelector('.programGrid');
+        if (!scroller || !grid || !el.querySelector('.channelsContainer')) { return null; }
+        var g = { el: el, scroller: scroller, grid: grid, ids: options.channelIds.split(','), start: new Date(options.MinEndDate).getTime(), kinds: guideKinds, state: [], ready: false };
+        // Jellyfin loads the guide again every 15 minutes, and keeps its place: start with the rows on screen, and the one the remote is on.
+        var count = Math.min(30, Math.ceil(window.innerHeight / 60) + 2), top = 0, view = guideView(g), row = focusedRow(g);
+        if (view) { top = Math.max(0, Math.min(view.top - 2, g.ids.length - count)); }
+        g.first = [];
+        for (var i = top; i < Math.min(top + count, g.ids.length); i++) { g.first.push(i); }
+        var at = row ? g.ids.indexOf(row.getAttribute('data-channelid')) : -1;
+        if (at >= 0 && g.first.indexOf(at) === -1) { g.first.push(at); }
+        return g;
+    }
+
+    function focusedRow(g) {
+        var a = document.activeElement;
+        return a && a.closest && g.grid.contains(a) ? a.closest('.channelPrograms') : null;
+    }
+
+    // Which rows are on screen. Worked out from where things are, as some devices scroll and others move the list.
+    function guideView(g) {
+        var rows = g.grid.children;
+        if (rows.length < 2) { return null; }
+        var first = rows[0].getBoundingClientRect(), step = rows[1].getBoundingClientRect().top - first.top, frame = g.scroller.getBoundingClientRect();
+        if (step <= 0 || !frame.height) { return null; }
+        var top = Math.max(0, Math.floor((frame.top - first.top) / step));
+        var bottom = Math.min(rows.length - 1, Math.floor((Math.min(frame.bottom, window.innerHeight) - first.top) / step));
+        return { top: Math.min(top, rows.length - 1), bottom: Math.max(bottom, 0), step: step };
+    }
+
+    function attachGuide(g) {
+        var rows = g.grid.children, fine = rows.length === g.ids.length;
+        for (var i = 0; fine && i < rows.length; i++) { fine = rows[i].getAttribute('data-channelid') === g.ids[i]; }
+        if (!fine) {
+            // Not the guide we know. Have Jellyfin load it again, its own way.
+            guideBroken = true;
+            var tabs = g.el.querySelector('.guideDateTabs'), buttons = g.el.querySelectorAll('.guide-date-tab-button');
+            var active = Array.prototype.findIndex.call(buttons, function (b) { return b.classList.contains('emby-tab-button-active'); });
+            if (tabs && active >= 0) { tabs.dispatchEvent(new CustomEvent('tabchange', { detail: { selectedTabIndex: active, previousIndex: null } })); }
+            return;
+        }
+        g.first.forEach(function (n) { g.state[n] = 2; });
+        noteLabels(g);
+        if (tvLayout()) {
+            for (i = 0; i < rows.length; i++) { if (!g.state[i]) { waitingCell(rows[i]); } }
+        }
+        if (g.el.__nowNextGuide === undefined) {
+            // Scrolling doesn't bubble, but it can be caught on the way down. This hears the list and the timeline.
+            g.el.addEventListener('scroll', function () { guideMoved(g.el); }, { capture: true, passive: true });
+            g.el.addEventListener('focusin', function (e) { noteTime(g.el, e.target); guideMoved(g.el); }, { passive: true });
+        }
+        g.el.__nowNextGuide = g;
+        g.ready = true;
+        placeWaiting(g);
+        // The look of the guide is set in its menu, which saves it a moment after the guide loads again: ask slightly later.
+        g.prefs = {};
+        setTimeout(function () {
+            request('GET', '/DisplayPreferences/usersettings', { userId: creds().userId, client: 'emby' }).then(function (p) {
+                g.prefs = p && p.CustomPrefs || {};
+            }).catch(function () { /* Jellyfin's usual look */ }).then(function () { g.styled = true; pumpGuide(g); });
+        }, 250);
+    }
+
+    // Something for the remote to land on in a row that is still loading, so it never gets stuck or skips channels.
+    function waitingCell(row) {
+        row.innerHTML = '<button type="button" class="programCell nnWaiting" data-startdate="2000-01-01T00:00:00.0000000Z" data-enddate="2000-01-01T00:00:01.0000000Z" style="left:0;width:100%"></button>';
+    }
+
+    // Only as wide as what is on screen, or Jellyfin would scroll sideways to the middle of it.
+    var waitingStyle = null, waitingAt = '';
+    function placeWaiting(g) {
+        if (!tvLayout()) { return; }
+        var all = g.grid.scrollWidth, at = (g.grid.scrollLeft / all * 100) + '%!important;width:' + (g.grid.clientWidth / all * 100) + '%!important';
+        if (at === waitingAt || !all) { return; }
+        waitingAt = at;
+        if (!waitingStyle) {
+            waitingStyle = el('style', '');
+            document.head.appendChild(waitingStyle);
+        }
+        waitingStyle.textContent = '.nnWaiting{left:' + at + '}';
+    }
+
+    // Where along the day the remote is, in percent. Left and Right change it, Up and Down keep it.
+    var guideMoving = false;
+    function noteTime(el, target) {
+        var cell = target.closest && target.closest('.programCell');
+        if (guideMoving || !cell || cell.classList.contains('nnWaiting')) { return; }
+        var left = parseFloat(cell.style.left) || 0, now = Date.now(), end = new Date(cell.getAttribute('data-enddate')).getTime();
+        // On a programme that is on now, it is now, so that Down goes to what is on now as well.
+        var on = new Date(cell.getAttribute('data-startdate')).getTime() <= now && now < end;
+        el.__nowNextPct = on ? Math.max(left, left + parseFloat(cell.style.width) - (end - now) / 864000) : left + 0.01;
+    }
+
+    var guideFrame = null;
+    function guideMoved(el) {
+        if (guideFrame) { return; }
+        guideFrame = requestAnimationFrame(safely(function () {
+            guideFrame = null;
+            var g = el.__nowNextGuide;
+            if (!g || !g.ready) { return; }
+            placeWaiting(g);
+            slideNames(g);
+            pumpGuide(g);
+        }));
+    }
+
+    // One small request at a time, nearest to the screen first, and up to two screens ahead either way.
+    function pumpGuide(g) {
+        if (g.busy || !g.styled || g.el.__nowNextGuide !== g || !g.el.offsetWidth) { return; }
+        var view = guideView(g);
+        if (!view) { return; }
+        var ahead = 2 * (view.bottom - view.top + 1), want = [], n;
+        for (n = view.top; n <= view.bottom; n++) { want.push(n); }
+        for (n = 1; n <= ahead; n++) { want.push(view.bottom + n, view.top - n); }
+        want = want.filter(function (i) { return i >= 0 && i < g.ids.length && !g.state[i]; }).slice(0, GUIDE_BATCH);
+        if (!want.length || Date.now() < (g.retryAt || 0)) { return; }
+        g.busy = true;
+        g.fetch(want).then(function (res) {
+            var by = {};
+            (res && res.Items || []).forEach(function (p) { (by[p.ChannelId] = by[p.ChannelId] || []).push(p); });
+            return drawRows(g, want, by);
+        }).catch(function () {
+            g.retryAt = Date.now() + 3000;
+            setTimeout(function () { pumpGuide(g); }, 3100);
+        }).then(function () {
+            g.busy = false;
+            emptyFarRows(g);
+            pumpGuide(g);
+        });
+    }
+
+    // A few rows per frame, so that the remote stays quick while they are drawn.
+    function drawRows(g, list, by) {
+        return new Promise(function (resolve) {
+            (function next(i) {
+                if (g.el.__nowNextGuide !== g || i >= list.length) { resolve(); return; }
+                try {
+                    list.slice(i, i + 3).forEach(function (n) { drawRow(g, n, by[g.ids[n]] || []); });
+                    slideNames(g);
+                } catch (err) { /* carry on with the next rows */ }
+                setTimeout(function () { next(i + 3); }, 0);
+            })(0);
+        });
+    }
+
+    function drawRow(g, n, programs) {
+        var row = g.grid.children[n];
+        if (!row) { return; }
+        var focused = row.contains(document.activeElement);
+        row.innerHTML = programs.map(function (p) { return guideCell(g, p); }).join('');
+        g.state[n] = 2;
+        row.__nowNextDrawn = true;
+        if (!focused) { return; }
+        // The remote was waiting on this row: move on to the programme at the same time as before. With no programmes in it, go to the nearest row that has some.
+        for (var d = 0; d < g.ids.length; d++) {
+            var cell = cellAt(g, n + d) || cellAt(g, n - d);
+            if (cell) { moveTo(g, cell); return; }
+        }
+    }
+
+    function cellAt(g, n) {
+        var row = g.grid.children[n];
+        if (!row) { return null; }
+        var all = g.grid.scrollWidth, from = g.grid.scrollLeft / all * 100 + 0.01;
+        var pct = Math.min(Math.max(g.el.__nowNextPct || 0, from), from + g.grid.clientWidth / all * 100 - 0.5);
+        var cells = row.children;
+        for (var i = 0; i < cells.length; i++) {
+            if (parseFloat(cells[i].style.left) + parseFloat(cells[i].style.width) > pct) { return cells[i]; }
+        }
+        return cells[cells.length - 1] || null;
+    }
+
+    function focusCell(cell) {
+        // Jellyfin (and centreGuide) scroll to it, so the browser shouldn't as well.
+        try { cell.focus({ preventScroll: true }); } catch (err) { cell.focus(); }
+    }
+
+    // Up or Down to this programme, without the guide sliding sideways to where a long one started.
+    var guideLeft = null, guideLeftTimer = null;
+    function moveTo(g, cell) {
+        // With presses in quick succession it may be in the middle of sliding: keep to where the first one started.
+        if (guideLeft === null) { guideLeft = g.grid.scrollLeft; }
+        guideMoving = true;
+        try { focusCell(cell); } finally { guideMoving = false; }
+        if (typeof g.scroller.toCenter === 'function') { g.scroller.toCenter(cell, true); }
+        // Jellyfin slides it a moment after the focus moves, but before the screen is drawn again.
+        clearTimeout(guideLeftTimer);
+        guideLeftTimer = setTimeout(function () {
+            if (Math.abs(g.grid.scrollLeft - guideLeft) > 1) { g.grid.scrollLeft = guideLeft; }
+            guideLeft = null;
+        }, 0);
+    }
+
+    function emptyFarRows(g) {
+        var view = guideView(g), rows = g.grid.children, tv = tvLayout();
+        if (!view || g.el.__nowNextGuide !== g) { return; }
+        for (var i = 0; i < rows.length; i++) {
+            if (g.state[i] !== 2 || (i >= view.top - GUIDE_KEEP && i <= view.bottom + GUIDE_KEEP) || !rows[i].children.length || rows[i].contains(document.activeElement)) { continue; }
+            g.state[i] = 0;
+            if (tv) { waitingCell(rows[i]); } else { rows[i].innerHTML = ''; }
+        }
+    }
+
+    // The words on the labels, in the user's language, as Jellyfin drew them on the first rows.
+    var guideLabels = { live: 'Live', premiere: 'Premiere', new: 'New', repeat: 'Repeat' };
+    function noteLabels(g) {
+        Object.keys(guideLabels).forEach(function (k) {
+            var label = g.grid.querySelector('.' + k + 'TvProgram.guideProgramIndicator');
+            if (label && label.textContent) { guideLabels[k] = label.textContent; }
+        });
+    }
+
+    function html(text) {
+        return String(text === undefined || text === null ? '' : text).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; });
+    }
+
+    // The same button as Jellyfin's guide makes, so that its look, clicks, menus and recording dots all work.
+    function guideCell(g, p) {
+        var DAY = 86400000, tv = tvLayout(), prefs = g.prefs, o = g.kinds, end = g.start + DAY - 1;
+        var from = new Date(p.StartDate).getTime(), to = new Date(p.EndDate).getTime(), now = Date.now();
+        if (to < g.start || from > end) { return ''; }
+        var left = Math.max((from - g.start) / DAY * 100, 0), width = (Math.min(to, end) - Math.max(from, g.start)) / DAY * 100;
+        // Which kinds of programme to name, from the guide's menu. The rest are left blank.
+        var some = o.IsMovie || o.IsSports || o.IsNews || o.IsKids || o.IsSeries;
+        var kind = p.IsKids ? 'Kids' : p.IsSports ? 'Sports' : p.IsNews ? 'News' : p.IsMovie ? 'Movie' : p.IsSeries ? 'Series' : '';
+        var named = !some || (!!kind && !!o['Is' + kind]);
+        var css = 'programCell itemAction' +
+            (named && kind && kind !== 'Series' && prefs['guide-colorcodedbackgrounds'] === 'true' ? ' programCell-' + kind.toLowerCase() : '') +
+            (now >= from && now < to ? ' programCell-active' : '');
+        var out = '<button' + (width >= 2 ? ' is="emby-programcell"' : '') + ' data-action="' + (tv ? 'link' : 'programdialog') + '"' +
+            (p.TimerId ? ' data-timerid="' + html(p.TimerId) + '"' : '') + (p.SeriesTimerId ? ' data-seriestimerid="' + html(p.SeriesTimerId) + '"' : '') +
+            ' data-channelid="' + html(p.ChannelId) + '" data-id="' + html(p.Id) + '" data-serverid="' + html(p.ServerId) + '" data-startdate="' + html(p.StartDate) +
+            '" data-enddate="' + html(p.EndDate) + '" data-type="' + html(p.Type) + '" class="' + css + '" style="left:' + left + '%;width:' + width + '%;">';
+        if (named) {
+            var wide = window.innerWidth >= 600;
+            var on = function (name) { return wide && prefs['guide-indicator-' + name] !== 'false'; };
+            var label = p.IsLive && on('live') ? 'live' : p.IsPremiere && on('premiere') ? 'premiere' : p.IsSeries && !p.IsRepeat && on('new') ? 'new' :
+                p.IsSeries && p.IsRepeat && wide && prefs['guide-indicator-repeat'] === 'true' ? 'repeat' : '';
+            out += '<div class="guideProgramName"><div class="guide-programNameCaret hide"><span class="guideProgramNameCaretIcon material-icons keyboard_arrow_left" aria-hidden="true"></span></div>' +
+                '<div class="guideProgramNameText">' + html(p.Name) +
+                (label ? '<span class="' + label + 'TvProgram guideProgramIndicator">' + html(guideLabels[label]) + '</span>' : '') +
+                (p.EpisodeTitle && !tv ? '<div class="guideProgramSecondaryInfo"><span class="programSecondaryTitle">' + html(p.EpisodeTitle) + '</span></div>' : '') + '</div>' +
+                (p.IsHD && wide && prefs['guide-indicator-hd'] === 'true' ? '<div class="programIcon guide-programTextIcon' + (tv ? ' guide-programTextIcon-tv' : '') + '">HD</div>' : '');
+            if (p.SeriesTimerId) {
+                out += '<span class="material-icons programIcon seriesTimerIcon' + ((p.Status || 'Cancelled') === 'Cancelled' ? ' seriesTimerIcon-inactive' : '') + ' fiber_smart_record" aria-hidden="true"></span>';
+            } else if (p.TimerId) {
+                out += '<span class="material-icons programIcon timerIcon fiber_manual_record" aria-hidden="true"></span>';
+            }
+            out += '</div>';
+        }
+        return out + '</button>';
+    }
+
+    // The name of a programme that started off the left of the screen slides along to stay in view. Jellyfin does this for the
+    // rows it drew itself.
+    function slideNames(g) {
+        var view = guideView(g), pct = g.grid.scrollLeft / g.grid.scrollWidth * 100;
+        if (!view) { return; }
+        for (var i = view.top; i <= view.bottom; i++) {
+            var row = g.grid.children[i], cut = null;
+            if (!row || !row.__nowNextDrawn) { continue; }
+            for (var j = 0; j < row.children.length; j++) {
+                var c = row.children[j], left = parseFloat(c.style.left), width = parseFloat(c.style.width);
+                if (left >= pct) { break; }
+                if (left + width >= pct && c.getAttribute('is')) { cut = { cell: c, by: (pct - left) / width * 100 }; }
+            }
+            if (row.__nowNextCut && (!cut || row.__nowNextCut !== cut.cell)) { slideName(row.__nowNextCut, 0); }
+            if (cut) { slideName(cut.cell, cut.by); }
+            row.__nowNextCut = cut && cut.cell;
+        }
+    }
+
+    function slideName(cell, by) {
+        var name = cell.querySelector('.guideProgramName'), caret = cell.querySelector('.guide-programNameCaret');
+        if (!name || !caret) { return; }
+        name.style.transform = by ? 'translateX(' + by + '%)' : 'none';
+        caret.classList.toggle('hide', !by);
+    }
+
+    // On TVs, Up and Down moved the remote's highlight off the screen without the guide following. To put a row in the middle,
+    // Jellyfin takes half the height of the whole list, not of the screen, so it only starts to scroll halfway down the list.
+    function centreGuide() {
+        var el = cfg.FasterGuide && tvLayout() ? guideElement() : null, scroller = el && el.querySelector('.guideVerticalScroller');
+        if (!scroller || scroller.__nowNextCentre || typeof scroller.toCenter !== 'function' || typeof scroller.scrollToPosition !== 'function') { return; }
+        var original = scroller.toCenter;
+        scroller.__nowNextCentre = true;
+        scroller.toCenter = function (item) {
+            var list = scroller.querySelector('.scrollSlider');
+            if (!list || !item || !item.getBoundingClientRect || !scroller.clientHeight) { return original.apply(scroller, arguments); }
+            var all = list.getBoundingClientRect(), at = item.getBoundingClientRect(), frame = scroller.clientHeight;
+            scroller.scrollToPosition(Math.max(0, Math.min(at.top - all.top + at.height / 2 - frame / 2, all.height - frame)), true);
+            guideMoved(el);
+        };
+    }
+
+    // Up and Down in the guide keep to the same time of day: Jellyfin goes to the first programme in view, which slid the guide
+    // back to now within a few channels. Channel Up and Down (Page Up and Down) do the same a screen at a time. Before, the page
+    // moved without the highlight, and the next Up or Down went back to where it was.
+    function guideKey(action) {
+        var way = { up: -1, down: 1, chUp: -1, chDown: 1 }[action], paging = action === 'chUp' || action === 'chDown';
+        if (!way || !cfg.FasterGuide || !tvLayout() || state.visible || document.querySelector('.dialogContainer .dialog.opened')) { return false; }
+        var a = document.activeElement, scroller = a && a.closest && a.closest('.tvguide .guideVerticalScroller');
+        if (!scroller || !scroller.__nowNextCentre) { return false; }
+        var el = scroller.closest('.tvguide'), row = a.closest('.channelPrograms'), mine = row || a.closest('.guide-channelHeaderCell');
+        var g = { el: el, scroller: scroller, grid: el.querySelector('.programGrid') }, view = guideView(g);
+        if (!mine || !view || (!row && !paging)) { return false; }
+        var list = row ? row.parentNode.children : el.querySelectorAll('.guide-channelHeaderCell'), at = Array.prototype.indexOf.call(list, mine);
+        var to = at + way * (paging ? Math.max(1, Math.floor(scroller.clientHeight / view.step) - 1) : 1), target = null;
+        if (paging) { to = Math.max(0, Math.min(list.length - 1, to)); }
+        // A channel with no programmes can't be landed on: a step goes over it, and a page stops at the last one before it.
+        for (; list[to] && to !== at && !target; to += paging ? -way : way) { target = row ? cellAt(g, to) : list[to]; }
+        if (!target) { return paging; } // off the top: Jellyfin goes to the days
+        if (row) { moveTo(g, target); } else { focusCell(target); scroller.toCenter(target, true); }
+        return true;
+    }
+
     /* ---------- lifecycle ---------- */
 
     // Drop programmes that have ended, so the one that has just started moves into place
@@ -2701,6 +3073,8 @@
     function tick() {
         refreshOnNow();
         checkRows();
+        patchGuide();
+        centreGuide();
         if (videoPlaying()) {
             refreshSession().then(function (sess) { ensureOsdButton(); warmUp(); return sess; });
             dropEnded();
@@ -2713,8 +3087,18 @@
 
     var okDownSeen = false;
 
+    function movedInGuide(action) {
+        try { return guideKey(action); } catch (err) { return false; }
+    }
+
     function onKeyDownWrapper(e) {
-        if (keyAction(e) === 'ok') { okDownSeen = true; }
+        var action = keyAction(e);
+        if (action === 'ok') { okDownSeen = true; }
+        if (/livetv/i.test(location.hash) && movedInGuide(action)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
         onKey(e);
     }
 
@@ -2750,12 +3134,19 @@
     document.addEventListener('viewbeforehide', onViewHide, true);
     ['viewshow', 'scroll', 'focusin', 'click'].forEach(function (t) {
         document.addEventListener(t, function () {
-            if (cfg.CategoryRows && /livetv/i.test(location.hash)) { checkRowsSoon(); }
+            if (!/livetv/i.test(location.hash)) { return; }
+            if (cfg.CategoryRows) { checkRowsSoon(); }
+            safely(centreGuide)();
         }, { capture: true, passive: true });
     });
     document.addEventListener('mousemove', ensureOsdButton, { passive: true });
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
+    // Before the guide can be opened: Jellyfin makes this shortly after the page loads.
+    var patching = setInterval(function () {
+        patchGuide();
+        if (window.ApiClient) { clearInterval(patching); }
+    }, 50);
     setInterval(tick, 4000);
     setInterval(subsTick, 100);
 })();

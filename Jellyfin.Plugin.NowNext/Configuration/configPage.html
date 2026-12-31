@@ -52,6 +52,10 @@
                         <label><input is="emby-checkbox" type="checkbox" id="CategoryRows" /><span>Add a row for every category to Live TV's Programs page</span></label>
                         <div class="fieldDescription checkboxFieldDescription">Below Jellyfin's own rows (On Now, Shows, Movies, Sports, For Kids and News), the Programs page gets a row for each of the other categories in the TV guide, such as Comedy or Documentary, in alphabetical order.</div>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="FasterGuide" /><span>Speed up Jellyfin's own TV guide</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">The Guide page in Live TV loads the channels on screen first and the rest as you scroll, instead of everything at once. On TVs, the page also follows the remote's Up and Down, and Channel Up and Down move a screen at a time.</div>
+                    </div>
                     <p>Changes apply the next time a client reloads the page.</p>
                     <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
                 </form>
@@ -70,6 +74,7 @@
                         page.querySelector('#ShowGuideButton').checked = c.ShowGuideButton;
                         page.querySelector('#SimplifyProgrammeNames').checked = c.SimplifyProgrammeNames !== false;
                         page.querySelector('#CategoryRows').checked = c.CategoryRows !== false;
+                        page.querySelector('#FasterGuide').checked = c.FasterGuide !== false;
                         page.querySelector('#TextSize').value = c.TextSize || 'Medium';
                         page.querySelector('#ChannelOrder').value = c.ChannelOrder || 'Name';
                         Dashboard.hideLoadingMsg();
@@ -85,6 +90,7 @@
                         c.ShowGuideButton = page.querySelector('#ShowGuideButton').checked;
                         c.SimplifyProgrammeNames = page.querySelector('#SimplifyProgrammeNames').checked;
                         c.CategoryRows = page.querySelector('#CategoryRows').checked;
+                        c.FasterGuide = page.querySelector('#FasterGuide').checked;
                         c.TextSize = page.querySelector('#TextSize').value;
                         c.ChannelOrder = page.querySelector('#ChannelOrder').value;
                         ApiClient.updatePluginConfiguration(pluginId, c).then(Dashboard.processPluginConfigurationUpdateResult);

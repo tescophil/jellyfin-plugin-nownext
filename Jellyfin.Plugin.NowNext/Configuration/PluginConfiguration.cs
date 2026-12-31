@@ -27,4 +27,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Add a row for every guide category to Live TV's Programs page.</summary>
     public bool CategoryRows { get; set; } = true;
+
+    /// <summary>Load Jellyfin's own TV guide a screen at a time, and have it follow the remote.</summary>
+    public bool FasterGuide { get; set; } = true;
 }

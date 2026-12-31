@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.40.0.12",
+        "changelog": "Jellyfin's own TV guide opens much faster: it loads the channels on screen first and the rest as you scroll, instead of everything at once. On TVs, the page now follows the remote when you press Up and Down, and stays at the same time of day. Channel Up and Down move a screen at a time. Can be turned off in the settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.40.0.12.zip",
+        "checksum": "41abb5d9b83cda6a8a0811dae07d50ad",
+        "timestamp": "2026-12-31T18:30:49Z"
+      },
+      {
+        "version": "1.40.0.11",
+        "changelog": "Jellyfin's own TV guide opens much faster: it loads the channels on screen first and the rest as you scroll, instead of everything at once. On TVs, the page now follows the remote when you press Up and Down, and stays at the same time of day. Channel Up and Down move a screen at a time. Can be turned off in the settings.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.40.0.11.zip",
+        "checksum": "3417d2c46d34b77f625830fc3c93b3da",
+        "timestamp": "2026-12-31T18:30:49Z"
+      },
+      {
         "version": "1.39.3.12",
         "changelog": "Category rows on Live TV's Programs page: Romantic Drama is now part of Romance, and Science Fiction and Fantasy are part of Sci-Fi & Fantasy.",
         "targetAbi": "12.0.0.0",

@@ -72,7 +72,8 @@ public class NowNextController : ControllerBase
             SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true,
             TextSize = c?.TextSize ?? "Medium",
             ChannelOrder = c?.ChannelOrder ?? "Name",
-            CategoryRows = c?.CategoryRows ?? true
+            CategoryRows = c?.CategoryRows ?? true,
+            FasterGuide = c?.FasterGuide ?? true
         });
     }
 }
