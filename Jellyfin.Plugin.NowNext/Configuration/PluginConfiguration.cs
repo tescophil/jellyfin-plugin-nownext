@@ -24,4 +24,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Channel order in the banner and the full-screen guide: Number or Name.</summary>
     public string ChannelOrder { get; set; } = "Name";
+
+    /// <summary>Add a row for every guide category to Live TV's Programs page.</summary>
+    public bool CategoryRows { get; set; } = true;
 }

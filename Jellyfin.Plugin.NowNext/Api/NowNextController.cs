@@ -47,6 +47,16 @@ public class NowNextController : ControllerBase
         return Ok(new { seen = SubtitledChannels.Get(config, library, false), listed = SubtitledChannels.Get(config, library, true) });
     }
 
+    /// <summary>The guide's categories, for the extra rows on Live TV's Programs page.</summary>
+    [HttpGet("Categories")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    public async Task<ActionResult> GetCategories([FromServices] GuideCategories categories, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(Plugin.Instance?.Configuration.CategoryRows == false ? [] : await categories.GetAsync(ct).ConfigureAwait(false));
+    }
+
     [HttpGet("config")]
     [AllowAnonymous]
     [Produces(MediaTypeNames.Application.Json)]
@@ -61,7 +71,8 @@ public class NowNextController : ControllerBase
             ShowGuideButton = c?.ShowGuideButton ?? true,
             SimplifyProgrammeNames = c?.SimplifyProgrammeNames ?? true,
             TextSize = c?.TextSize ?? "Medium",
-            ChannelOrder = c?.ChannelOrder ?? "Name"
+            ChannelOrder = c?.ChannelOrder ?? "Name",
+            CategoryRows = c?.CategoryRows ?? true
         });
     }
 }

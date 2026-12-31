@@ -24,9 +24,10 @@ A channel-surfing mini guide for Live TV in the Jellyfin web client. While a cha
 - **Details stay open:** once programme details are showing, they stay open while you browse or change channel, and when you switch back to the banner from the full-screen guide. The full-screen guide always shows them at the top.
 - **Pops up on channel change** so you can see what you've just tuned to, then hides itself after a few seconds.
 - **Up-to-date On Now row:** the On Now row on Jellyfin's home page loads again when you go back to the page, and when a programme in it ends. Jellyfin itself only loads it once, so on TVs it shows old programmes until the app is restarted.
+- **A row for every category** on Live TV's Programs page: below Jellyfin's own rows (On Now, Shows, Movies, Sports, For Kids and News) there is one for each other category in the TV guide, such as Comedy or Documentary, in alphabetical order. The categories come from the guide itself, so it works with any tuner or TV plugin. Rows load as you scroll to them. Can be turned off in the settings.
 - **Guide button** (TV icon) in the player controls for mouse, touch and phones.
 - **TV remote friendly,** including the LG Magic Remote pointer, and works on older webOS TVs.
-- **Settings page** in the dashboard: text size (Small, Medium or Large, shared by the banner and the full-screen guide), channel order (alphabetical or by channel number), auto-hide time, show on channel change, open with the arrow keys, the guide button, and simplify programme names.
+- **Settings page** in the dashboard: text size (Small, Medium or Large, shared by the banner and the full-screen guide), channel order (alphabetical or by channel number), auto-hide time, show on channel change, open with the arrow keys, the guide button, simplify programme names, and the category rows.
 - **Easy install and updates** through Jellyfin's plugin repository, for Jellyfin 12 and 10.11.
 
 ## Screenshots

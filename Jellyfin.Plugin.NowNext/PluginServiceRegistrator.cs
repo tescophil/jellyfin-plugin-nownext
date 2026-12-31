@@ -10,6 +10,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddHostedService<ScriptInjector>();
+        serviceCollection.AddSingleton<GuideCategories>();
         serviceCollection.Configure<MvcOptions>(options => options.Filters.Add(new LiveStreamWatcher()));
     }
 }

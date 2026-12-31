@@ -4,7 +4,7 @@
     if (window.__nowNextLoaded) { return; }
     window.__nowNextLoaded = true;
 
-    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name' };
+    var cfg = { AutoHideSeconds: 8, ShowOnChannelChange: true, ArrowKeysOpenBanner: true, ShowGuideButton: true, SimplifyProgrammeNames: true, TextSize: 'Medium', ChannelOrder: 'Name', CategoryRows: false };
 
     var state = {
         channels: [],    // the channels listed: all of them, or only the favourites
@@ -2434,6 +2434,220 @@
         });
     });
 
+    /* ---------- a row for every category on Live TV's Programs page ---------- */
+
+    // Jellyfin's Programs page has fixed rows: On Now, Shows, Movies, Sports, For Kids and News. These go below them, one
+    // for each other category in the guide. They use Jellyfin's own classes, so they follow its theme and remote control.
+    // A row's programmes load when it is nearly on screen, one row at a time, so dozens of rows don't swamp a small server.
+    var ROWS_STALE_MS = 5 * 60 * 1000; // as long as Jellyfin keeps its own rows
+    var rows = { box: null, list: [], busy: false, loadingBox: false, at: 0, triedAt: 0 };
+
+    // Where Jellyfin's own rows are, while the Programs page is showing. The two layouts build the page differently.
+    function programsHome() {
+        var tab = document.querySelector('#liveTvSuggestedPage:not(.hide) .pageTabContent[data-index="0"]');
+        if (tab) { return tab.offsetWidth ? { el: tab, scrollX: !!tab.querySelector('.itemsContainer.scrollX') } : null; }
+        var page = document.querySelector('#liveTvPage:not(.hide)');
+        var link = page && Array.prototype.filter.call(page.querySelectorAll('a[href*="type=Programs"]'), function (a) {
+            return !rows.box || !rows.box.contains(a);
+        })[0];
+        return link ? { el: page, scrollX: true, modern: true } : null;
+    }
+
+    var checkRows = safely(function () {
+        if (!cfg.CategoryRows || document.hidden || videoPlaying()) { return; }
+        var home = programsHome();
+        if (!home) {
+            // The newer layout swaps the page's contents when the tab changes: take ours away with them.
+            if (rows.box && rows.box.parentNode && rows.box.parentNode.id === 'liveTvPage') { rows.box.parentNode.removeChild(rows.box); }
+            return;
+        }
+        if (rows.box && Date.now() - rows.at < 30 * 60 * 1000) {
+            if (rows.box.parentNode !== home.el || rows.box.nextElementSibling) {
+                if (rows.home && rows.home.modern !== home.modern) { rows.box = null; checkRows(); return; }
+                home.el.appendChild(rows.box);
+            }
+            loadNextRow();
+            return;
+        }
+        if (rows.loadingBox || Date.now() - rows.triedAt < 10000) { return; }
+        rows.loadingBox = true;
+        rows.triedAt = Date.now();
+        request('GET', '/NowNext/Categories').then(function (list) {
+            rows.loadingBox = false;
+            buildRows(home, list || []);
+            checkRows();
+        }).catch(function () { rows.loadingBox = false; });
+    });
+
+    function buildRows(home, list) {
+        var ids = list.map(function (c) { return c.Id; }).join();
+        rows.at = Date.now();
+        // Nothing new: leave the rows, and whatever the remote is on, as they are.
+        if (rows.box && rows.ids === ids && rows.home.modern === home.modern) { return; }
+        if (rows.box && rows.box.parentNode) { rows.box.parentNode.removeChild(rows.box); }
+        rows.ids = ids;
+        rows.home = home;
+        rows.box = el('div', 'nnCategoryRows');
+        rows.list = list.map(function (c) {
+            var section = el('div', 'verticalSection');
+            var title = el('div', 'sectionTitleContainer sectionTitleContainer-cards padded-left');
+            var link = el('a', 'button-flat button-flat-mini sectionTitleTextButton emby-button');
+            link.href = '#/list?type=Programs&genreId=' + encodeURIComponent(c.Id) + '&serverId=' + encodeURIComponent(serverId() || '');
+            var name = el('h2', 'sectionTitle sectionTitle-cards', c.Name);
+            name.style.cssText = 'display:inline-block;vertical-align:middle';
+            link.appendChild(name);
+            var more = el('span', 'material-icons chevron_right');
+            more.setAttribute('aria-hidden', 'true');
+            link.appendChild(more);
+            title.appendChild(link);
+            section.appendChild(title);
+            // As HTML, so that Jellyfin turns it into one of its own rows, with its clicks and menus.
+            section.insertAdjacentHTML('beforeend', '<div is="emby-itemscontainer" class="itemsContainer padded-left padded-right ' +
+                (home.scrollX ? 'scrollX hiddenScrollX' + (tvLayout() ? ' smoothScrollX' : '') : 'vertical-wrap') + '"></div>');
+            var items = section.lastChild;
+            items.style.minHeight = '14em';
+            if (home.modern && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { addArrows(section, items); }
+            rows.box.appendChild(section);
+            return { id: c.Id, name: c.Name, section: section, items: items, at: 0 };
+        });
+    }
+
+    function tvLayout() { return document.documentElement.classList.contains('layout-tv'); }
+
+    // With a mouse there is no swiping, so the newer layout has arrows next to the title.
+    function addArrows(section, items) {
+        var box = el('div', 'emby-scrollbuttons padded-right');
+        [['chevron_left', -1, 'Previous'], ['chevron_right', 1, 'Next']].forEach(function (a) {
+            var b = el('button', 'emby-scrollbuttons-button paper-icon-button-light');
+            b.type = 'button';
+            b.title = a[2];
+            b.appendChild(el('span', 'material-icons ' + a[0]));
+            b.addEventListener('click', function () { items.scrollBy({ left: a[1] * items.clientWidth * 0.8, behavior: 'smooth' }); });
+            box.appendChild(b);
+        });
+        section.classList.add('emby-scroller-container');
+        section.insertBefore(box, section.firstChild);
+    }
+
+    function loadNextRow() {
+        if (rows.busy || !rows.box || !rows.box.isConnected || !rows.box.offsetWidth) { return; }
+        var now = Date.now(), height = window.innerHeight, next = null;
+        rows.list.some(function (row) {
+            if (now - row.at < ROWS_STALE_MS || !row.section.parentNode) { return false; }
+            var at = row.section.getBoundingClientRect();
+            // Two screens ahead, so the remote never catches up with the loading.
+            if (at.bottom > -height && at.top < height * 3) { next = row; }
+            return !!next;
+        });
+        if (!next) { return; }
+        rows.busy = true;
+        var scrollX = rows.home.scrollX;
+        request('GET', '/LiveTv/Programs', {
+            userId: creds().userId, genreIds: next.id, hasAired: false, limit: scrollX ? 24 : 9, enableTotalRecordCount: false,
+            enableUserData: false, fields: 'ChannelInfo,PrimaryImageAspectRatio', enableImageTypes: 'Primary,Thumb', imageTypeLimit: 1
+        }).then(function (res) {
+            next.at = Date.now();
+            fillRow(next, res && res.Items || [], scrollX);
+        }).catch(function () {
+            next.at = Date.now() - ROWS_STALE_MS + 30000; // try again in half a minute
+        }).then(function () {
+            rows.busy = false;
+            loadNextRow();
+        });
+    }
+
+    function fillRow(row, items, scrollX) {
+        var had = document.activeElement, focus = null;
+        if (had && row.items.contains(had)) {
+            focus = { id: had.getAttribute('data-id'), at: Array.prototype.indexOf.call(row.items.children, had) };
+        }
+        // This user can't see any of its programmes, or the last one has ended.
+        if (!items.length) {
+            row.section.parentNode.removeChild(row.section);
+            return;
+        }
+        row.items.innerHTML = '';
+        items.forEach(function (p) { row.items.appendChild(programCard(p, scrollX)); });
+        row.items.style.minHeight = '';
+        if (focus) {
+            var card = row.items.querySelector('[data-id="' + focus.id + '"]') || row.items.children[Math.min(Math.max(focus.at, 0), items.length - 1)];
+            if (card) { card.focus(); }
+        }
+    }
+
+    function programImage(p) {
+        var tags = p.ImageTags || {}, query = '&fillWidth=' + (tvLayout() ? 480 : 400) + '&quality=90';
+        if (tags.Thumb) { return { url: '/Items/' + p.Id + '/Images/Thumb?tag=' + tags.Thumb + query, cover: true }; }
+        if (tags.Primary) {
+            return { url: '/Items/' + p.Id + '/Images/Primary?tag=' + tags.Primary + query, cover: !p.PrimaryImageAspectRatio || p.PrimaryImageAspectRatio > 1.2 };
+        }
+        if (p.ChannelId && p.ChannelPrimaryImageTag) {
+            return { url: '/Items/' + p.ChannelId + '/Images/Primary?tag=' + p.ChannelPrimaryImageTag + query, cover: false };
+        }
+        return null;
+    }
+
+    // The same card as Jellyfin's own rows, down to the attributes that its clicks and menus go by.
+    function programCard(p, scrollX) {
+        var tv = tvLayout(), start = new Date(p.StartDate), end = new Date(p.EndDate), now = Date.now();
+        var card = el(tv ? 'button' : 'div', 'card ' + (scrollX ? 'overflowBackdropCard' : 'backdropCard') + ' card-withuserdata' +
+            (tv ? ' show-focus itemAction' + (document.querySelector('.activeProgramItems .show-animation') ? ' show-animation' : '') : ' card-hoverable'));
+        var data = {
+            'data-id': p.Id, 'data-serverid': p.ServerId, 'data-type': p.Type, 'data-mediatype': p.MediaType, 'data-channelid': p.ChannelId,
+            'data-isfolder': 'false', 'data-timerid': p.TimerId, 'data-seriestimerid': p.SeriesTimerId,
+            'data-startdate': p.StartDate, 'data-enddate': p.EndDate
+        };
+        Object.keys(data).forEach(function (k) { if (data[k]) { card.setAttribute(k, data[k]); } });
+        var box = el('div', 'cardBox cardBox-bottompadded'), scalable = el('div', 'cardScalable');
+        scalable.appendChild(el('div', 'cardPadder cardPadder-' + (scrollX ? 'overflowBackdrop' : 'backdrop')));
+        var picture = programImage(p);
+        var image = el(tv ? 'div' : 'a', 'cardImageContainer cardContent' + (picture && picture.cover ? ' coveredImage' : '') + (tv ? '' : ' itemAction'));
+        if (picture) {
+            image.style.backgroundImage = 'url("' + serverBase() + picture.url + '")';
+        } else {
+            image.classList.add('defaultCardBackground', 'defaultCardBackground1');
+            image.appendChild(el('div', 'cardText cardDefaultText', p.Name));
+        }
+        if (tv) {
+            card.type = 'button';
+            card.setAttribute('data-action', 'link');
+            card.setAttribute('aria-label', p.Name || '');
+        } else {
+            image.href = '#/details?id=' + p.Id + '&serverId=' + p.ServerId;
+            image.setAttribute('data-action', 'link');
+            image.setAttribute('aria-label', p.Name || '');
+        }
+        if (p.TimerId || p.SeriesTimerId) {
+            var marks = el('div', 'cardIndicators');
+            marks.appendChild(el('span', 'material-icons timerIndicator indicatorIcon ' + (p.SeriesTimerId ? 'fiber_smart_record' : 'fiber_manual_record')));
+            image.appendChild(marks);
+        }
+        if (start <= now && end > now) {
+            var foot = el('div', 'innerCardFooter fullInnerCardFooter innerCardFooterClear'), bar = el('div', 'itemProgressBar'), done = el('div', 'itemProgressBarForeground');
+            done.style.width = Math.round(100 * (now - start) / (end - start)) + '%';
+            bar.appendChild(done);
+            foot.appendChild(bar);
+            image.appendChild(foot);
+        }
+        scalable.appendChild(image);
+        box.appendChild(scalable);
+        var day = start.toDateString() === new Date().toDateString() ? '' : start.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) + ' ';
+        var when = day + fmtTime(start) + (p.ChannelName ? ' \u00b7 ' + p.ChannelName : '');
+        (p.EpisodeTitle ? [p.Name, p.EpisodeTitle, when] : [p.Name, when, '']).forEach(function (text, i) {
+            var line = el('div', 'cardText cardTextCentered' + (i ? ' cardText-secondary' : ' cardText-first'));
+            line.appendChild(el('bdi', '', text || '\u00a0'));
+            box.appendChild(line);
+        });
+        card.appendChild(box);
+        return card;
+    }
+
+    var rowsTimer = null;
+    function checkRowsSoon() {
+        if (rowsTimer) { return; }
+        rowsTimer = setTimeout(function () { rowsTimer = null; checkRows(); }, 150);
+    }
+
     /* ---------- lifecycle ---------- */
 
     // Drop programmes that have ended, so the one that has just started moves into place
@@ -2471,6 +2685,7 @@
 
     function tick() {
         refreshOnNow();
+        checkRows();
         if (videoPlaying()) {
             refreshSession().then(function (sess) { ensureOsdButton(); warmUp(); return sess; });
             dropEnded();
@@ -2518,6 +2733,11 @@
         window.addEventListener(t, onOutsideClick, true);
     });
     document.addEventListener('viewbeforehide', onViewHide, true);
+    ['viewshow', 'scroll', 'focusin', 'click'].forEach(function (t) {
+        document.addEventListener(t, function () {
+            if (cfg.CategoryRows && /livetv/i.test(location.hash)) { checkRowsSoon(); }
+        }, { capture: true, passive: true });
+    });
     document.addEventListener('mousemove', ensureOsdButton, { passive: true });
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();

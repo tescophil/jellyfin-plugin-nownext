@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.39.0.12",
+        "changelog": "Live TV's Programs page: a row for every category in the TV guide, such as Comedy or Documentary, below Jellyfin's own rows. Can be turned off in the settings.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.0.12.zip",
+        "checksum": "6c71dcba88202b47336ecf722f47ed72",
+        "timestamp": "2026-12-31T15:24:44Z"
+      },
+      {
+        "version": "1.39.0.11",
+        "changelog": "Live TV's Programs page: a row for every category in the TV guide, such as Comedy or Documentary, below Jellyfin's own rows. Can be turned off in the settings.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.0.11.zip",
+        "checksum": "84c8a23f5bfe0aad14b59332e0762d3c",
+        "timestamp": "2026-12-31T15:24:44Z"
+      },
+      {
         "version": "1.38.1.12",
         "changelog": "Fixes the version number: 1.38.0 showed as 1.0.0.0 with an unknown repository once Jellyfin had restarted. Nothing else has changed since 1.38.0.",
         "targetAbi": "12.0.0.0",
@@ -265,7 +281,7 @@
       },
       {
         "version": "1.33.11.12",
-        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 \u00b7 channel name.",
+        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 · channel name.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.11.12.zip",
         "checksum": "2816a25a18f5c7128717c266dbe700c0",
@@ -273,7 +289,7 @@
       },
       {
         "version": "1.33.11.11",
-        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 \u00b7 channel name.",
+        "changelog": "Banner header shows the channel name, then the number as CH 999 in lighter text. Full-screen guide details show CH 101 · channel name.",
         "targetAbi": "10.11.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.33.11.11.zip",
         "checksum": "e6f521547ba293a728dc8bceec03c8e4",
@@ -505,7 +521,7 @@
       },
       {
         "version": "1.28.0.12",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.12.zip",
         "checksum": "1ec993653b7914622d841d2482e66885",
@@ -513,7 +529,7 @@
       },
       {
         "version": "1.28.0.11",
-        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pok\u00e9mon channel.",
+        "changelog": "Accents are ignored when matching channel names, so \"Pokemon: ...\" is shortened on the Pokémon channel.",
         "targetAbi": "10.11.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.28.0.11.zip",
         "checksum": "85cf7ef23630b01488b28d34b795dc2c",
