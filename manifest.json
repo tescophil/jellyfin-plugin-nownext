@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.41.0.12",
+        "changelog": "On Now (the page behind its title on Live TV's Programs page): Next and Previous now work, and everything that's on is listed. Jellyfin showed the same first 100 programmes on every page, and counted no more than 400.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.41.0.12.zip",
+        "checksum": "90d29ef84aeffbf7aff272efdd772b03",
+        "timestamp": "2026-12-31T20:06:00Z"
+      },
+      {
+        "version": "1.41.0.11",
+        "changelog": "On Now (the page behind its title on Live TV's Programs page): Next and Previous now work, and everything that's on is listed. Jellyfin showed the same first 100 programmes on every page, and counted no more than 400.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.41.0.11.zip",
+        "checksum": "7182887b5e4200de797410adba111634",
+        "timestamp": "2026-12-31T20:06:00Z"
+      },
+      {
         "version": "1.40.2.12",
         "changelog": "With more than 500 channels, the second page of Jellyfin's TV guide opens at its first channel again. In 1.40.0 and 1.40.1, on TVs it could open near the end with nothing highlighted on screen.",
         "targetAbi": "12.0.0.0",

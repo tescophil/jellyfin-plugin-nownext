@@ -1,6 +1,13 @@
 using System.Net.Mime;
+using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Controller.Dto;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.LiveTv;
+using MediaBrowser.Model.Dto;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Querying;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -55,6 +62,35 @@ public class NowNextController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return Ok(Plugin.Instance?.Configuration.CategoryRows == false ? [] : await categories.GetAsync(ct).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// A page of what is on now, in Jellyfin's order. Jellyfin's own answer (LiveTv/Programs/Recommended) is always the first page,
+    /// whichever is asked for, and counts at most four pages.
+    /// </summary>
+    [HttpGet("OnNow")]
+    [Authorize(Policy = Policies.LiveTvAccess)]
+    public ActionResult<QueryResult<BaseItemDto>> GetOnNow(
+        [FromServices] ILiveTvManager liveTv, [FromServices] IDtoService dtos, [FromServices] IUserManager users,
+        [FromQuery] int startIndex, [FromQuery] int limit, [FromQuery] bool? isMovie, [FromQuery] bool? isSeries, [FromQuery] bool? isNews,
+        [FromQuery] bool? isKids, [FromQuery] bool? isSports, [FromQuery] int? imageTypeLimit, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!Guid.TryParse(User.FindFirst("Jellyfin-UserId")?.Value, out var id) || users.GetUserById(id) is not { } user)
+        {
+            return NotFound();
+        }
+
+        var options = new DtoOptions(false) { Fields = [ItemFields.ChannelInfo, ItemFields.PrimaryImageAspectRatio], ImageTypeLimit = imageTypeLimit ?? 1 };
+
+        // Without a limit it is everything that is on.
+        var query = new InternalItemsQuery(user)
+        {
+            IsAiring = true, HasAired = false, IsMovie = isMovie, IsSeries = isSeries, IsNews = isNews, IsKids = isKids, IsSports = isSports, EnableTotalRecordCount = false
+        };
+        var all = liveTv.GetRecommendedProgramsInternal(query, options, ct).Items;
+        var page = all.Skip(Math.Max(0, startIndex)).Take(Math.Clamp(limit, 1, 1000)).ToArray();
+        return new QueryResult<BaseItemDto>(startIndex, all.Count, dtos.GetBaseItemDtos(page, options, user));
     }
 
     [HttpGet("config")]

@@ -2665,6 +2665,29 @@
         rowsTimer = setTimeout(function () { rowsTimer = null; checkRows(); }, 150);
     }
 
+    /* ---------- the pages of On Now ---------- */
+
+    // The page behind Live TV's On Now title shows 100 programmes at a time, but Jellyfin's server always answers with the first
+    // 100, so Next did nothing. The plugin's server side has the same list, with its pages.
+    function patchOnNow() {
+        var owner = window.ApiClient;
+        while (owner && !Object.prototype.hasOwnProperty.call(owner, 'getLiveTvRecommendedPrograms')) { owner = Object.getPrototypeOf(owner); }
+        if (!owner || owner.getLiveTvRecommendedPrograms.__nowNext) { return; }
+        var original = owner.getLiveTvRecommendedPrograms;
+        owner.getLiveTvRecommendedPrograms = function (o) {
+            var api = this, args = arguments;
+            // Only that page says where to start. The rows of a few programmes don't.
+            if (!o || o.IsAiring !== true || typeof o.StartIndex !== 'number' || !o.Limit || o.GenreIds) { return original.apply(api, args); }
+            return request('GET', '/NowNext/OnNow', {
+                startIndex: o.StartIndex, limit: o.Limit, isMovie: o.IsMovie, isSeries: o.IsSeries, isNews: o.IsNews, isKids: o.IsKids, isSports: o.IsSports, imageTypeLimit: o.ImageTypeLimit
+            }).then(function (res) {
+                if (!res || !res.Items) { throw new Error('no programmes'); }
+                return res;
+            }).catch(function () { return original.apply(api, args); });
+        };
+        owner.getLiveTvRecommendedPrograms.__nowNext = true;
+    }
+
     /* ---------- Jellyfin's own TV guide ---------- */
 
     // Jellyfin's guide asks for a whole day of programmes on up to 500 channels at once, and makes a button for every one
@@ -3077,6 +3100,7 @@
         refreshOnNow();
         checkRows();
         patchGuide();
+        patchOnNow();
         centreGuide();
         if (videoPlaying()) {
             refreshSession().then(function (sess) { ensureOsdButton(); warmUp(); return sess; });
@@ -3148,6 +3172,7 @@
     // Before the guide can be opened: Jellyfin makes this shortly after the page loads.
     var patching = setInterval(function () {
         patchGuide();
+        patchOnNow();
         if (window.ApiClient) { clearInterval(patching); }
     }, 50);
     setInterval(tick, 4000);
