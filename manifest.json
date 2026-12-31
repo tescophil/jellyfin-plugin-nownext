@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.39.2.12",
+        "changelog": "On TVs, the remote now always stops on the row titles, and shows it, on Live TV's Programs page, so OK can open the whole category. Before, it skipped them unless you were at the start of a row. This includes Jellyfin's own rows.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.2.12.zip",
+        "checksum": "b353bca409d051c4ab423e8a27f84fd8",
+        "timestamp": "2026-12-31T15:51:30Z"
+      },
+      {
+        "version": "1.39.2.11",
+        "changelog": "On TVs, the remote now always stops on the row titles, and shows it, on Live TV's Programs page, so OK can open the whole category. Before, it skipped them unless you were at the start of a row. This includes Jellyfin's own rows.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.39.2.11.zip",
+        "checksum": "68b3672e8bae5d87d9e42371093a8f59",
+        "timestamp": "2026-12-31T15:51:30Z"
+      },
+      {
         "version": "1.39.1.12",
         "changelog": "Category rows on Live TV's Programs page: categories that mean the same now share a row, such as Adventure and Adventures, or Suspense and Thrillers. The No Info Available row is gone.",
         "targetAbi": "12.0.0.0",

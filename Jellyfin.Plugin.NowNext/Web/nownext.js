@@ -2442,6 +2442,20 @@
     var ROWS_STALE_MS = 5 * 60 * 1000; // as long as Jellyfin keeps its own rows
     var rows = { box: null, list: [], busy: false, loadingBox: false, at: 0, triedAt: 0 };
 
+    // The remote goes to whatever is nearest, and a title only as wide as its words is far from all but the first cards of the
+    // row above, so it was skipped. As wide as the page, it is always next. Jellyfin's own rows on the page get the same.
+    function widenTitles() {
+        if (document.getElementById('nnRowTitles')) { return; }
+        var title = '.layout-tv #liveTvSuggestedPage .pageTabContent[data-index="0"] .sectionTitleTextButton';
+        var lit = 'background:#00a4dc;background:var(--jf-palette-primary-main,#00a4dc);color:#fff;border-radius:.2em';
+        var style = el('style', '', title + '{width:100%;box-sizing:border-box;margin-right:0;text-align:left;justify-content:flex-start}' +
+            // Jellyfin colours and enlarges the whole link, which would now be a bar that sticks out of the screen: only colour the name.
+            title + ':focus{background:none!important;transform:none!important;-webkit-transform:none!important;box-shadow:none!important;outline:none!important}' +
+            title + ':focus .sectionTitle{' + lit + ';padding:0 .3em;margin-left:-.3em}');
+        style.id = 'nnRowTitles';
+        document.head.appendChild(style);
+    }
+
     // Where Jellyfin's own rows are, while the Programs page is showing. The two layouts build the page differently.
     function programsHome() {
         var tab = document.querySelector('#liveTvSuggestedPage:not(.hide) .pageTabContent[data-index="0"]');
@@ -2471,6 +2485,7 @@
         }
         if (rows.loadingBox || Date.now() - rows.triedAt < 10000) { return; }
         rows.loadingBox = true;
+        widenTitles();
         rows.triedAt = Date.now();
         request('GET', '/NowNext/Categories').then(function (list) {
             rows.loadingBox = false;
