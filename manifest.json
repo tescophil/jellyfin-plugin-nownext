@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.44.3.12",
+        "changelog": "Category rows on Live TV's Programs page: Action Classics is now part of Action, and Best of British Humor is part of Comedy.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.44.3.12.zip",
+        "checksum": "3255517f037b8d0a810dda7c7a464297",
+        "timestamp": "2027-01-01T18:08:49Z"
+      },
+      {
+        "version": "1.44.3.11",
+        "changelog": "Category rows on Live TV's Programs page: Action Classics is now part of Action, and Best of British Humor is part of Comedy.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.44.3.11.zip",
+        "checksum": "fe9e1162e5ee9cc7caa8f83aa6f51f0c",
+        "timestamp": "2027-01-01T18:08:49Z"
+      },
+      {
         "version": "1.44.2.12",
         "changelog": "Category rows on Live TV's Programs page: more categories that mean the same share a row, such as Cooking and Food, or Pop, Rock and Music.",
         "targetAbi": "12.0.0.0",

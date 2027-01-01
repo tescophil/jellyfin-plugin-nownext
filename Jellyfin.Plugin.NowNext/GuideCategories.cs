@@ -37,10 +37,11 @@ public sealed class GuideCategories
     /// <summary>What goes in a row together, by name as <see cref="Plain"/> gives it. The sources each have their own names.</summary>
     private static readonly Dictionary<string, string> Together = new (string Row, string[] Names)[]
     {
+        ("Action", ["action", "action classics"]),
         ("Adventure", ["adventure", "adventures"]),
         ("Animation", ["animation", "animated", "cartoon", "cartoons", "family animation"]),
         ("Anime", ["anime", "anime comedy"]),
-        ("Comedy", ["comedy", "comedy drama", "late night comedy", "late night comedies", "comedies", "dark humor and black comedies", "dark humour and black comedies"]),
+        ("Comedy", ["comedy", "comedy drama", "late night comedy", "late night comedies", "comedies", "dark humor and black comedies", "dark humour and black comedies", "best of british humor", "best of british humour"]),
         ("Crime Drama", ["crime drama", "crime dramas", "crime action"]),
         ("Family", ["family", "family adventure", "family adventures"]),
         ("Family Drama", ["family drama", "family dramas"]),
