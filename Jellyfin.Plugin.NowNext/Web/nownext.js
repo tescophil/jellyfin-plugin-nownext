@@ -2706,16 +2706,22 @@
         var original = owner.getLiveTvPrograms;
         owner.getLiveTvPrograms = function (options) {
             var api = this, args = arguments;
-            if (options && typeof options.channelIds === 'string' && options.MinEndDate && options.EnableImages === false) {
+            var isGuide = !!options && typeof options.channelIds === 'string' && !!options.MinEndDate && options.EnableImages === false;
+            if (isGuide) {
                 guideStart = new Date(options.MinEndDate).getTime();
                 guideAsked = 0;
                 guideLoaded = Date.now();
             }
-            if (!isGuideQuery(options)) { return original.apply(api, args); }
+            if (!isGuide) { return original.apply(api, args); }
             return configReady.then(function () {
                 var g = null;
-                try { g = cfg.FasterGuide && !guideBroken ? startGuide(options) : null; } catch (err) { g = null; }
-                if (!g) { return original.apply(api, args); }
+                try { g = cfg.FasterGuide && !guideBroken && isGuideQuery(options) ? startGuide(options) : null; } catch (err) { g = null; }
+                if (!g) {
+                    return original.apply(api, args).then(function (res) {
+                        if (isGuide) { setTimeout(safely(function () { putBack(guideElement(), options.channelIds.split(',')); }), 0); }
+                        return res;
+                    });
+                }
                 g.fetch = function (from) {
                     return original.call(api, Object.assign({}, options, { channelIds: from.map(function (i) { return g.ids[i]; }).join(',') }));
                 };
@@ -2731,7 +2737,12 @@
         var channels = owner.getLiveTvChannels;
         if (typeof channels !== 'function') { return; }
         owner.getLiveTvChannels = function (options) {
-            if (options && options.AddCurrentProgram === false && options.EnableUserData === false) { guideKinds = options; }
+            if (options && options.AddCurrentProgram === false && options.EnableUserData === false) {
+                guideKinds = options;
+                var again = false;
+                try { again = returnToGuide(options); } catch (err) { /* it starts at the beginning, as it did */ }
+                if (again) { return new Promise(function () { /* the guide is asking again, for the right page or day */ }); }
+            }
             return channels.apply(this, arguments);
         };
     }
@@ -2756,6 +2767,8 @@
         // Its next page of channels (it lists 500 at a time) starts at the top.
         g.turned = !!el.__nowNextGuide && (el.__nowNextGuide.kinds.StartIndex || 0) !== (g.kinds.StartIndex || 0);
         if (view && !g.turned) { top = Math.max(0, Math.min(view.top - 2, g.ids.length - count)); }
+        var back = el.__nowNextBack ? g.ids.indexOf(el.__nowNextBack.channel) : -1;
+        if (back >= 0) { top = Math.max(0, Math.min(back - 2, g.ids.length - count)); }
         g.first = [];
         for (var i = top; i < Math.min(top + count, g.ids.length); i++) { g.first.push(i); }
         var at = row ? g.ids.indexOf(row.getAttribute('data-channelid')) : -1;
@@ -2804,6 +2817,7 @@
         g.el.__nowNextGuide = g;
         g.ready = true;
         placeWaiting(g);
+        safely(function () { putBack(g.el, g.ids); })();
         // The look of the guide is set in its menu, which saves it a moment after the guide loads again: ask slightly later.
         g.prefs = {};
         setTimeout(function () {
@@ -3038,13 +3052,120 @@
         window.setInterval = function (fn, ms) {
             if (ms === 900000 && typeof fn === 'function' && document.querySelector('.tvguide')) {
                 guideRefresh = fn;
+                safely(restorePlace)();
                 setTimeout(safely(bringUpToDate), 0);
             }
             return original.apply(window, arguments);
         };
     }
 
+    // Browsers forget how far a page's parts were scrolled while it is hidden, so the guide came back at the first channel. On TVs
+    // the remote's highlight brings it back to its row.
+    function notePlace(e) {
+        var t = e.target, el = t && t.classList && t.offsetWidth && t.closest('.tvguide');
+        if (!el) { return; }
+        var place = el.__nowNextPlace = el.__nowNextPlace || { top: 0, left: 0 };
+        if (t.classList.contains('guideVerticalScroller')) { place.top = t.scrollTop; }
+        if (t.classList.contains('programGrid')) { place.left = t.scrollLeft; }
+        rememberGuide(el);
+    }
+
+    // Jellyfin's newer layout goes further: it throws the guide away when leaving it, and going back makes a new one, at the first
+    // page of channels, today. So keep where it was, and mark its entry in the browser's history, to know going back to it from
+    // opening it again, which starts at the beginning.
+    var guidePlace = null;
+    function rememberGuide(el) {
+        if (tvLayout() || !el || el.__nowNextBack || !guideStart) { return; }
+        var grid = el.querySelector('.programGrid'), scroller = el.querySelector('.guideVerticalScroller'), row, rows = grid && grid.children;
+        var view = rows && scroller ? guideView({ grid: grid, scroller: scroller }) : null;
+        if (!view || !grid.scrollWidth) { return; }
+        row = rows[view.top];
+        guidePlace = {
+            page: guideKinds.StartIndex || 0, size: guideKinds.Limit || 500, channel: row.getAttribute('data-channelid'),
+            into: Math.max(0, scroller.getBoundingClientRect().top - row.getBoundingClientRect().top), day: guideStart,
+            time: guideStart + grid.scrollLeft / grid.scrollWidth * 86400000
+        };
+        markGuide();
+    }
+
+    function markGuide() {
+        if (!/livetv/i.test(location.hash) || (history.state && history.state.nowNextGuide)) { return; }
+        history.replaceState(Object.assign({}, history.state, { nowNextGuide: true }), '');
+    }
+
+    function watchHistory() {
+        var original = history.pushState;
+        history.pushState = function () {
+            // A programme's box has an entry of its own, which is the one to go back to when something is played from it.
+            try { if (guidePlace && !tvLayout() && guideElement()) { markGuide(); } } catch (err) { /* then it starts at the beginning */ }
+            return original.apply(history, arguments);
+        };
+    }
+
+    // A new guide asks for its channels. If it is one that was gone back to, turn to the page and the day it was at, with its own
+    // controls so that they agree, and it asks again. True if so.
+    function returnToGuide(options) {
+        var el = cfg.FasterGuide && !tvLayout() ? guideElement() : null;
+        if (!el) { return false; }
+        holdList(el);
+        if (!el.__nowNextSeen) {
+            el.__nowNextSeen = true;
+            if (guidePlace && history.state && history.state.nowNextGuide) { el.__nowNextBack = Object.assign({}, guidePlace); }
+        }
+        var back = el.__nowNextBack, next = el.querySelector('.btnNextPage'), tabs = el.querySelector('.guideDateTabs');
+        if (!back) { return false; }
+        if (back.page && next && !options.StartIndex) {
+            var pages = Math.round(back.page / back.size);
+            back.page = 0;
+            next.disabled = false;
+            for (var i = 0; i < pages; i++) { next.click(); }
+            return pages > 0;
+        }
+        var day = new Date(back.day).toDateString();
+        back.day = 0;
+        if (!tabs || typeof tabs.selectedIndex !== 'function' || day === new Date(0).toDateString() || day === new Date().toDateString()) { return false; }
+        var at = Array.prototype.map.call(tabs.querySelectorAll('.guide-date-tab-button'), function (b) {
+            return new Date(parseInt(b.getAttribute('data-date'), 10)).toDateString();
+        }).indexOf(day);
+        if (at <= 0) { return false; }
+        tabs.selectedIndex(at);
+        return true;
+    }
+
+    // The same channel at the top as before, and the same time if that is still to come.
+    function putBack(el, ids) {
+        var back = el && el.__nowNextBack;
+        if (!back) { rememberGuide(el); return; }
+        var grid = el.querySelector('.programGrid'), scroller = el.querySelector('.guideVerticalScroller'), row = grid.children[ids.indexOf(back.channel)];
+        if (row) { scroller.scrollTop = row.getBoundingClientRect().top - grid.children[0].getBoundingClientRect().top + back.into; }
+        var along = (back.time - guideStart) / 86400000;
+        if (back.time >= Date.now() && along > 0 && along < 1) { grid.scrollLeft = along * grid.scrollWidth; }
+        el.__nowNextBack = null;
+        rememberGuide(el);
+    }
+
+    // In browsers Jellyfin's scroller doesn't keep track of how far the list is scrolled, and goes to the top whenever the list's
+    // frame changes size, when the window does for instance. It is the only time it gives nothing but a position.
+    function holdList(el) {
+        var list = el.querySelector('.guideVerticalScroller'), inner = list && list.scroller;
+        if (!inner || inner.__nowNext || typeof inner.slideTo !== 'function' || typeof inner.getScrollEventName !== 'function' || inner.getScrollEventName() !== 'scroll') { return; }
+        var original = inner.slideTo;
+        inner.__nowNext = true;
+        inner.slideTo = function () {
+            if (arguments.length > 1) { original.apply(inner, arguments); }
+        };
+    }
+
+    function restorePlace() {
+        var el = cfg.FasterGuide && !tvLayout() ? guideElement() : null, place = el && el.__nowNextPlace;
+        if (!place) { return; }
+        var scroller = el.querySelector('.guideVerticalScroller'), grid = el.querySelector('.programGrid');
+        if (scroller && place.top && !scroller.scrollTop) { scroller.scrollTop = place.top; }
+        if (grid && place.left && !grid.scrollLeft) { grid.scrollLeft = place.left; }
+    }
+
     function bringUpToDate() {
+        restorePlace();
         var el = cfg.FasterGuide && guideRefresh && guideStart ? guideElement() : null, grid = el && el.querySelector('.programGrid');
         if (!grid || !grid.scrollWidth || !grid.querySelector('.programCell') || Date.now() - guideAsked < 20000 || document.hidden) { return; }
         // The guide goes in half hours. If it was left at a later time, or on another day, that is still worth looking at.
@@ -3202,6 +3323,8 @@
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
     watchGuideTimer();
+    watchHistory();
+    document.addEventListener('scroll', safely(notePlace), { capture: true, passive: true });
     ['viewshow', 'visibilitychange'].forEach(function (name) {
         document.addEventListener(name, function () { setTimeout(safely(bringUpToDate), 300); });
     });
