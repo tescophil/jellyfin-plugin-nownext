@@ -64,6 +64,16 @@ public class NowNextController : ControllerBase
         return Ok(Plugin.Instance?.Configuration.CategoryRows == false ? [] : await categories.GetAsync(ct).ConfigureAwait(false));
     }
 
+    /// <summary>The ids of the programmes for one of those rows, one for each channel.</summary>
+    [HttpGet("CategoryProgrammes")]
+    [Authorize]
+    [Produces(MediaTypeNames.Application.Json)]
+    public async Task<ActionResult> GetCategoryProgrammes([FromServices] GuideCategories categories, [FromQuery] string name, [FromQuery] int limit, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(await categories.GetProgrammesAsync(name, Math.Clamp(limit, 1, 100), ct).ConfigureAwait(false));
+    }
+
     /// <summary>
     /// A page of what is on now, in Jellyfin's order. Jellyfin's own answer (LiveTv/Programs/Recommended) is always the first page,
     /// whichever is asked for, and counts at most four pages.

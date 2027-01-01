@@ -10,7 +10,11 @@ namespace Jellyfin.Plugin.NowNext;
 /// <param name="Id">The ids of Jellyfin's genres of those names, with commas between, which programmes can be looked up by.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="NotMovies">Whether to leave out programmes that are in Jellyfin's own Movies row.</param>
-public sealed record GuideCategory(string Id, string Name, bool NotMovies);
+public sealed record GuideCategory(string Id, string Name, bool NotMovies)
+{
+    /// <summary>The database's ids of the names, as it has one for each way of writing them.</summary>
+    internal IReadOnlyList<Guid> Values { get; init; } = [];
+}
 
 /// <summary>
 /// The categories of the programmes in Jellyfin's TV guide, whichever tuner or plugin they came from, for the extra rows
@@ -35,6 +39,7 @@ public sealed class GuideCategories
     {
         ("Adventure", ["adventure", "adventures"]),
         ("Animation", ["animation", "animated"]),
+        ("Anime", ["anime", "anime comedy"]),
         ("Comedy", ["comedy", "comedy drama"]),
         ("Family Drama", ["family drama", "family dramas"]),
         (Film, ["film comedy", "film drama", "film family", "film fantasy", "film noir"]),
@@ -61,7 +66,7 @@ public sealed class GuideCategories
         _library = library;
     }
 
-    /// <summary>Every category with a programme on now or to come, in alphabetical order.</summary>
+    /// <summary>Every category with programmes on now or to come on more than one channel, in alphabetical order.</summary>
     public async Task<IReadOnlyList<GuideCategory>> GetAsync(CancellationToken ct)
     {
         await _one.WaitAsync(ct).ConfigureAwait(false);
@@ -78,6 +83,42 @@ public sealed class GuideCategories
         finally
         {
             _one.Release();
+        }
+    }
+
+    /// <summary>
+    /// The programmes for a row: for each channel, the first one of that category that is on now or still to come, so that
+    /// a channel that shows nothing else doesn't fill the row. In order of their start.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> GetProgrammesAsync(string name, int limit, CancellationToken ct)
+    {
+        var row = (await GetAsync(ct).ConfigureAwait(false)).FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+        {
+            return [];
+        }
+
+        var type = typeof(LiveTvProgram).FullName;
+        var now = DateTime.UtcNow;
+        var values = row.Values.ToArray();
+        var notMovies = row.NotMovies;
+        var context = await _database.CreateDbContextAsync(ct).ConfigureAwait(false);
+        await using (context.ConfigureAwait(false))
+        {
+            var found = await context.ItemValuesMap
+                .AsNoTracking()
+                .Where(m => values.Contains(m.ItemValueId) && m.Item.Type == type && m.Item.EndDate > now && !(notMovies && m.Item.IsMovie))
+                .Select(m => new { m.Item.Id, m.Item.ChannelId, m.Item.StartDate })
+                .ToListAsync(ct)
+                .ConfigureAwait(false);
+
+            return found
+                .GroupBy(p => p.ChannelId)
+                .Select(c => c.MinBy(p => p.StartDate)!)
+                .OrderBy(p => p.StartDate)
+                .Take(limit)
+                .Select(p => p.Id)
+                .ToList();
         }
     }
 
@@ -104,17 +145,23 @@ public sealed class GuideCategories
             var found = await context.ItemValuesMap
                 .AsNoTracking()
                 .Where(m => m.ItemValue.Type == ItemValueType.Genre && m.Item.Type == type && m.Item.EndDate > now)
-                .Select(m => new { m.ItemValue.CleanValue, m.ItemValue.Value })
-                .GroupBy(v => v.CleanValue)
-                .Select(g => g.Min(v => v.Value))
+                .Select(m => new { m.ItemValueId, m.ItemValue.Value, m.Item.ChannelId, m.Item.IsMovie })
+                .Distinct()
                 .ToListAsync(ct)
                 .ConfigureAwait(false);
 
             return found
-                .Select(name => (Name: name ?? string.Empty, Row: RowOf(name ?? string.Empty)))
-                .Where(c => c.Row is not null)
-                .GroupBy(c => c.Row!, StringComparer.OrdinalIgnoreCase)
-                .Select(g => new GuideCategory(string.Join(',', g.Select(c => _library.GetGenre(c.Name).Id.ToString("N"))), g.Key, g.Key == Film))
+                .Select(v => (v.ItemValueId, Name: v.Value ?? string.Empty, v.ChannelId, v.IsMovie, Row: RowOf(v.Value ?? string.Empty)))
+                .Where(v => v.Row is not null && !(v.Row == Film && v.IsMovie))
+                .GroupBy(v => v.Row!, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Select(v => v.ChannelId).Distinct().Skip(1).Any())
+                .Select(g => new GuideCategory(
+                    string.Join(',', g.Select(v => v.Name).Distinct(StringComparer.OrdinalIgnoreCase).Select(n => _library.GetGenre(n).Id.ToString("N")).Distinct()),
+                    g.Key,
+                    g.Key == Film)
+                {
+                    Values = g.Select(v => v.ItemValueId).Distinct().ToList()
+                })
                 .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }

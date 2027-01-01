@@ -2525,7 +2525,7 @@
             items.style.minHeight = '14em';
             if (home.modern && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) { addArrows(section, items); }
             rows.box.appendChild(section);
-            return { id: c.Id, name: c.Name, notMovies: c.NotMovies, section: section, items: items, at: 0 };
+            return { id: c.Id, name: c.Name, section: section, items: items, at: 0 };
         });
     }
 
@@ -2559,10 +2559,15 @@
         if (!next) { return; }
         rows.busy = true;
         var scrollX = rows.home.scrollX;
-        request('GET', '/LiveTv/Programs', {
-            userId: creds().userId, genreIds: next.id, isMovie: next.notMovies ? false : undefined, hasAired: false, limit: scrollX ? 24 : 9, enableTotalRecordCount: false,
-            enableUserData: false, fields: 'ChannelInfo,PrimaryImageAspectRatio', enableImageTypes: 'Primary,Thumb', imageTypeLimit: 1
+        // One programme from each channel. Jellyfin then only gives the ones that this user may see.
+        request('GET', '/NowNext/CategoryProgrammes', { name: next.name, limit: scrollX ? 24 : 9 }).then(function (ids) {
+            return ids && ids.length > 1 ? request('GET', '/Items', {
+                // Without the type, Jellyfin takes all programmes for copies of one another and gives the first.
+                userId: creds().userId, ids: ids.join(), includeItemTypes: 'LiveTvProgram', enableTotalRecordCount: false, enableUserData: false,
+                fields: 'ChannelInfo,PrimaryImageAspectRatio', enableImageTypes: 'Primary,Thumb', imageTypeLimit: 1
+            }) : null;
         }).then(function (res) {
+            if (res && res.Items) { res.Items.sort(function (a, b) { return new Date(a.StartDate) - new Date(b.StartDate); }); }
             next.at = Date.now();
             fillRow(next, res && res.Items || [], scrollX);
         }).catch(function () {
@@ -2578,8 +2583,8 @@
         if (had && row.items.contains(had)) {
             focus = { id: had.getAttribute('data-id'), at: Array.prototype.indexOf.call(row.items.children, had) };
         }
-        // This user can't see any of its programmes, or the last one has ended.
-        if (!items.length) {
+        // A single programme isn't worth a row: this user can't see the other channels, or their last programmes have ended.
+        if (items.length < 2) {
             row.section.parentNode.removeChild(row.section);
             return;
         }
