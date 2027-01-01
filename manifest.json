@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.45.0.12",
+        "changelog": "Fewer category rows on Live TV's Programs page. Cartoons and Family Animation are in Animation; Asian Horror in Horror; Crime Action in Crime Drama; Family Adventures in Family; Food in Food + Home + Culture; Home & Lifestyle in Lifestyle; Kids + Family in Kids TV; Late Night Comedies in Comedy; Nature in Nature + Travel; Newsmagazine in News & Information; Occupational Reality in Reality; Action Sci-Fi & Fantasy and Sci-Fi Dramas in Sci-Fi & Fantasy; Pop and Rock in Music. Short no longer has a row.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.45.0.12.zip",
+        "checksum": "e9e543d18ef9b364dd7e858b5ff7bf88",
+        "timestamp": "2027-01-01T17:37:57Z"
+      },
+      {
+        "version": "1.45.0.11",
+        "changelog": "Fewer category rows on Live TV's Programs page. Cartoons and Family Animation are in Animation; Asian Horror in Horror; Crime Action in Crime Drama; Family Adventures in Family; Food in Food + Home + Culture; Home & Lifestyle in Lifestyle; Kids + Family in Kids TV; Late Night Comedies in Comedy; Nature in Nature + Travel; Newsmagazine in News & Information; Occupational Reality in Reality; Action Sci-Fi & Fantasy and Sci-Fi Dramas in Sci-Fi & Fantasy; Pop and Rock in Music. Short no longer has a row.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.45.0.11.zip",
+        "checksum": "ff6b40a009707210d35fc26c02b88aff",
+        "timestamp": "2027-01-01T17:37:57Z"
+      },
+      {
         "version": "1.44.0.12",
         "changelog": "Category rows on Live TV's Programs page: each row now has one programme from each channel, and a category that only one channel has no longer gets a row. Anime Comedy is part of Anime.",
         "targetAbi": "12.0.0.0",

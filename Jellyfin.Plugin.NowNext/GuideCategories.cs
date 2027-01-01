@@ -38,21 +38,29 @@ public sealed class GuideCategories
     private static readonly Dictionary<string, string> Together = new (string Row, string[] Names)[]
     {
         ("Adventure", ["adventure", "adventures"]),
-        ("Animation", ["animation", "animated"]),
+        ("Animation", ["animation", "animated", "cartoon", "cartoons", "family animation"]),
         ("Anime", ["anime", "anime comedy"]),
-        ("Comedy", ["comedy", "comedy drama"]),
+        ("Comedy", ["comedy", "comedy drama", "late night comedy", "late night comedies"]),
+        ("Crime Drama", ["crime drama", "crime dramas", "crime action"]),
+        ("Family", ["family", "family adventure", "family adventures"]),
         ("Family Drama", ["family drama", "family dramas"]),
         (Film, ["film comedy", "film drama", "film family", "film fantasy", "film noir"]),
-        ("Food", ["food", "food and cooking", "food and home"]),
-        ("Horror", ["horror", "horror classics"]),
+        ("Food + Home + Culture", ["food", "food and cooking", "food and home", "food home culture", "food home and culture", "food and home and culture"]),
+        ("Horror", ["horror", "horror classics", "asian horror"]),
+        ("Kids TV", ["kids tv", "kid s tv", "kids family", "kids and family"]),
+        ("Lifestyle", ["lifestyle", "home and lifestyle", "home lifestyle"]),
+        ("Music", ["music", "pop and rock", "pop rock"]),
+        ("Nature + Travel", ["nature", "nature travel", "nature and travel"]),
+        ("News & Information", ["news and information", "news information", "newsmagazine", "news magazine"]),
+        ("Reality", ["reality", "occupational reality"]),
         ("Romance", ["romance", "indie romance", "romance classics", "romantic drama", "romantic dramas"]),
-        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure", "sci fi", "science fiction", "science fiction and fantasy", "fantasy"]),
+        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure", "sci fi", "science fiction", "science fiction and fantasy", "fantasy", "action sci fi and fantasy", "sci fi drama", "sci fi dramas"]),
         ("Science", ["science", "science and nature"]),
         ("Suspense & Thrillers", ["suspense", "suspense and thrillers", "thriller", "thrillers"])
     }.SelectMany(g => g.Names.Select(n => (n, g.Row))).ToDictionary(p => p.n, p => p.Row);
 
-    /// <summary>Not categories at all, but what a source says when it has none.</summary>
-    private static readonly HashSet<string> Nothing = ["no info", "no info available", "no information", "no information available"];
+    /// <summary>Not a category: how long a programme is, or what a source says when it has none.</summary>
+    private static readonly HashSet<string> Nothing = ["short", "shorts", "no info", "no info available", "no information", "no information available"];
 
     private readonly IDbContextFactory<JellyfinDbContext> _database;
     private readonly ILibraryManager _library;
