@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.44.2.12",
+        "changelog": "Category rows on Live TV's Programs page: more categories that mean the same share a row, such as Cooking and Food, or Pop, Rock and Music.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.44.2.12.zip",
+        "checksum": "bccbadcd74ea05397f3fd8e869c93fa2",
+        "timestamp": "2027-01-01T17:50:28Z"
+      },
+      {
+        "version": "1.44.2.11",
+        "changelog": "Category rows on Live TV's Programs page: more categories that mean the same share a row, such as Cooking and Food, or Pop, Rock and Music.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.44.2.11.zip",
+        "checksum": "8d737b2edd2b92795d502304b851d61e",
+        "timestamp": "2027-01-01T17:50:28Z"
+      },
+      {
         "version": "1.44.1.12",
         "changelog": "Category rows on Live TV's Programs page: more categories that mean the same share a row, such as Cartoons and Animation, or Pop and Rock and Music. The Short row is gone.",
         "targetAbi": "12.0.0.0",
