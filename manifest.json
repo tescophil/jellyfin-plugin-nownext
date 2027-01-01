@@ -8,6 +8,22 @@
     "category": "Live TV",
     "versions": [
       {
+        "version": "1.42.0.12",
+        "changelog": "Coming back to Jellyfin's TV guide after watching something, it moves on to what's on now and stays on the same channel. Jellyfin left it at the time it was when you went, for up to 15 minutes. If you had gone ahead to a later time or another day, it stays there.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.42.0.12.zip",
+        "checksum": "4f8c1ebcb8c62c52b02152a574bd1735",
+        "timestamp": "2027-01-01T09:29:24Z"
+      },
+      {
+        "version": "1.42.0.11",
+        "changelog": "Coming back to Jellyfin's TV guide after watching something, it moves on to what's on now and stays on the same channel. Jellyfin left it at the time it was when you went, for up to 15 minutes. If you had gone ahead to a later time or another day, it stays there.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/tescophil/jellyfin-plugin-nownext/main/dist/now-and-next_1.42.0.11.zip",
+        "checksum": "d336a5b8aebbae894ab466c70ee309cd",
+        "timestamp": "2027-01-01T09:29:24Z"
+      },
+      {
         "version": "1.41.0.12",
         "changelog": "On Now (the page behind its title on Live TV's Programs page): Next and Previous now work, and everything that's on is listed. Jellyfin showed the same first 100 programmes on every page, and counted no more than 400.",
         "targetAbi": "12.0.0.0",

@@ -2706,6 +2706,11 @@
         var original = owner.getLiveTvPrograms;
         owner.getLiveTvPrograms = function (options) {
             var api = this, args = arguments;
+            if (options && typeof options.channelIds === 'string' && options.MinEndDate && options.EnableImages === false) {
+                guideStart = new Date(options.MinEndDate).getTime();
+                guideAsked = 0;
+                guideLoaded = Date.now();
+            }
             if (!isGuideQuery(options)) { return original.apply(api, args); }
             return configReady.then(function () {
                 var g = null;
@@ -3024,6 +3029,33 @@
         caret.classList.toggle('hide', !by);
     }
 
+    // Coming back to the guide, after watching something for instance, Jellyfin shows it as it was left, at the time it was then,
+    // for up to 15 minutes more. It has its own way of bringing it up to date, which it only gives to a timer, so that is where
+    // to find it. It also sets that timer each time the guide is shown.
+    var guideStart = 0, guideAsked = 0, guideLoaded = 0, guideRefresh = null;
+    function watchGuideTimer() {
+        var original = window.setInterval;
+        window.setInterval = function (fn, ms) {
+            if (ms === 900000 && typeof fn === 'function' && document.querySelector('.tvguide')) {
+                guideRefresh = fn;
+                setTimeout(safely(bringUpToDate), 0);
+            }
+            return original.apply(window, arguments);
+        };
+    }
+
+    function bringUpToDate() {
+        var el = cfg.FasterGuide && guideRefresh && guideStart ? guideElement() : null, grid = el && el.querySelector('.programGrid');
+        if (!grid || !grid.scrollWidth || !grid.querySelector('.programCell') || Date.now() - guideAsked < 20000 || document.hidden) { return; }
+        // The guide goes in half hours. If it was left at a later time, or on another day, that is still worth looking at.
+        var slot = new Date();
+        slot.setMinutes(slot.getMinutes() < 30 ? 0 : 30, 0, 0);
+        if (guideLoaded >= slot.getTime()) { return; }
+        if (guideStart + grid.scrollLeft / grid.scrollWidth * 86400000 >= slot.getTime() - 60000) { return; }
+        guideAsked = Date.now();
+        guideRefresh();
+    }
+
     // On TVs, Up and Down moved the remote's highlight off the screen without the guide following. To put a row in the middle,
     // Jellyfin takes half the height of the whole list, not of the screen, so it only starts to scroll halfway down the list.
     function centreGuide() {
@@ -3169,6 +3201,10 @@
     document.addEventListener('mousemove', ensureOsdButton, { passive: true });
     document.addEventListener('touchstart', ensureOsdButton, { passive: true });
     loadConfig();
+    watchGuideTimer();
+    ['viewshow', 'visibilitychange'].forEach(function (name) {
+        document.addEventListener(name, function () { setTimeout(safely(bringUpToDate), 300); });
+    });
     // Before the guide can be opened: Jellyfin makes this shortly after the page loads.
     var patching = setInterval(function () {
         patchGuide();
