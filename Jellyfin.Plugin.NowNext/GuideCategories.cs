@@ -38,21 +38,29 @@ public sealed class GuideCategories
     private static readonly Dictionary<string, string> Together = new (string Row, string[] Names)[]
     {
         ("Adventure", ["adventure", "adventures"]),
-        ("Animation", ["animation", "animated"]),
+        ("Animation", ["animation", "animated", "cartoon", "cartoons", "family animation"]),
         ("Anime", ["anime", "anime comedy"]),
-        ("Comedy", ["comedy", "comedy drama"]),
+        ("Comedy", ["comedy", "comedy drama", "late night comedy", "late night comedies"]),
+        ("Crime Drama", ["crime drama", "crime dramas", "crime action"]),
+        ("Family", ["family", "family adventure", "family adventures"]),
         ("Family Drama", ["family drama", "family dramas"]),
         (Film, ["film comedy", "film drama", "film family", "film fantasy", "film noir"]),
-        ("Food", ["food", "food and cooking", "food and home"]),
-        ("Horror", ["horror", "horror classics"]),
+        ("Food", ["food", "food and cooking", "food and home", "food home culture", "food home and culture"]),
+        ("Home & Lifestyle", ["home and lifestyle", "home lifestyle", "lifestyle"]),
+        ("Horror", ["horror", "horror classics", "asian horror"]),
+        ("Kids & Family", ["kids and family", "kids family", "kids tv"]),
+        ("Music", ["music", "pop and rock", "pop rock"]),
+        ("Nature", ["nature", "nature and travel", "nature travel"]),
+        ("News & Information", ["news and information", "news information", "newsmagazine", "news magazine"]),
+        ("Reality", ["reality", "occupational reality"]),
         ("Romance", ["romance", "indie romance", "romance classics", "romantic drama", "romantic dramas"]),
-        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure", "sci fi", "science fiction", "science fiction and fantasy", "fantasy"]),
+        ("Sci-Fi & Fantasy", ["sci fi and fantasy", "sci fi fantasy", "sci fi adventure", "sci fi", "science fiction", "science fiction and fantasy", "fantasy", "action sci fi and fantasy", "action sci fi fantasy", "sci fi drama", "sci fi dramas"]),
         ("Science", ["science", "science and nature"]),
         ("Suspense & Thrillers", ["suspense", "suspense and thrillers", "thriller", "thrillers"])
     }.SelectMany(g => g.Names.Select(n => (n, g.Row))).ToDictionary(p => p.n, p => p.Row);
 
-    /// <summary>Not categories at all, but what a source says when it has none.</summary>
-    private static readonly HashSet<string> Nothing = ["no info", "no info available", "no information", "no information available"];
+    /// <summary>Not worth a row: what a source says when it has no category, and how long a programme is.</summary>
+    private static readonly HashSet<string> Nothing = ["no info", "no info available", "no information", "no information available", "short"];
 
     private readonly IDbContextFactory<JellyfinDbContext> _database;
     private readonly ILibraryManager _library;
@@ -129,10 +137,10 @@ public sealed class GuideCategories
         return plain.Length == 0 || OwnRows.Contains(name.Trim()) || Nothing.Contains(plain) ? null : Together.GetValueOrDefault(plain, name.Trim());
     }
 
-    /// <summary>A name in small letters with only single spaces between the words, and "and" for "&amp;".</summary>
+    /// <summary>A name in small letters with only single spaces between the words, no apostrophes, and "and" for "&amp;".</summary>
     private static string Plain(string name) => string.Join(
         ' ',
-        new string(name.Replace("&", " and ", StringComparison.Ordinal).Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ').ToArray())
+        new string(name.Replace("&", " and ", StringComparison.Ordinal).Where(c => c is not ('\'' or '\u2019')).Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ').ToArray())
             .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private async Task<IReadOnlyList<GuideCategory>> ReadAsync(CancellationToken ct)
